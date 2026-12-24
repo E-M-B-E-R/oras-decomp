@@ -5,12 +5,14 @@ so `scripts/scan.py` leaves them out of new candidate lists (it reads the `Modul
 column). Remove a row once its function is matched or its entry is fixed in
 `config/as-v1.4/functions.csv`.
 
-Reasons fall in two groups:
+Reasons fall in three groups:
 
 - **differs**: a real function whose code we could not reproduce after a few honest tries.
   Worth another look later, when more of its callers or class are known.
 - **not a function**: the Atlas entry is not one whole function (a fragment, a thunk, or an
   entry with a wrong size), so `tools/match.py check` cannot give MATCH for it as listed.
+
+- **not C++**: hand-written assembly. Do not draft it.
 
 The bounded harder-function pass, grouped experiments, and working techniques are in
 [tricks.md](tricks.md). Only exact, honest matches were removed below.
@@ -164,3 +166,4 @@ non-slot `store; b delete` for the same vtable, whose identity is ambiguous.
 | DllBattle:0x000D7C7C | differs | Copies one vector to +0x4 and +0x1C and another to +0x10, stores a word at +0x2C and clears +0x28 and the byte at +0x30. The game reads each vector with one vldmia and writes it with three vstr. A plain struct copies through core registers; a member-wise operator= that reads all three first gives vstmia stores and merges +0x28/+0x2C into one stm (14 words off). Eight forms tried, among them Set(), arrays and a base/derived pair. Likely the same unknown vector class as DllField:0x0007E1E0 and DllField:0x000C6298. |
 | DllBattle:0x00029A50 | differs | Sets the three floats at +0x40 to a scale (or 1 + (scale - 1) * 0.5 when the bool argument is set) and the byte at +0x4C to 1. Only the place of the `mov r2, #1` differs: the game loads it before the branch, ours just before the store. Seven forms tried (inline setters with and without the flag, the flag first, a vector constructor). tools/local/permute.py, 1000 tries: reordering the stores lowered the count by alignment only, not a real improvement. |
 | DllField:0x000408AC | differs | Sets the byte at +0x10 to 0x16, calls f_DllField_00090648 with the word at +0x36C0 of the owner's work area, and increments the word at +0xC while it stays non-negative. Only the prologue order differs: the game stores 0x16 before saving `this` in r4. Five forms tried (locals for the target and the owner, the store after the load, the increment rewritten). tools/local/permute.py, 1000 tries: no change. |
+| DllTitle:0x00000850 / 0x00000C38, DllTitle:0x00001370 / 0x00001F24, DllTitle:0x00002DE4 / 0x00003C38, DllTitle:0x00004560 / 0x00004590, DllTitle:0x000045C8 / 0x000049B0, DllTitle:0x000050E8 / 0x00005C9C, DllTitle:0x00006B5C / 0x000079B0, DllTitle:0x000082D8 / 0x00008308, DllTitle:0x00008340 / 0x00008728, DllTitle:0x00008E60 / 0x00009A14, DllTitle:0x0000A8D4 / 0x0000B728, DllTitle:0x0000C050 / 0x0000C080 | not C++ | Hand-written assembly of the video decoder, one block of eight in three copies (row width 1024, 256, 512). The six large functions of each copy overwrite r4-r11 and save only r0 and lr; the two small ones save them, get the functions' addresses by subtracting from pc, and call them. No C++ source can give that. |
