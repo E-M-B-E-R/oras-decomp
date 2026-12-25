@@ -61,18 +61,22 @@ def matched():
     return out
 
 
-def skipped():
-    """{(module, address)} of the rows of docs/findings/skipped.md."""
-    path = ROOT / "docs" / "findings" / "skipped.md"
+def skipped(path=ROOT / "docs" / "findings" / "skipped.md"):
+    """{(module, address)} of the rows of docs/findings/skipped.md. a row names single functions
+    (Module:0xA), pairs (Module:0xA / 0xB) and whole areas (Module:0xA..0xB, both ends included)."""
     if not path.exists():
         return set()
     out = set()
-    for line in path.read_text().splitlines():
+    for line in path.read_text(encoding="utf-8").splitlines():
         if line.startswith("|"):
-            for m in re.finditer(r"([\w.]+):(0x[0-9A-Fa-f]+)(?:\s*/\s*(0x[0-9A-Fa-f]+))?", line.split("|")[1]):
-                out.add((m.group(1), int(m.group(2), 16)))
-                if m.group(3):
-                    out.add((m.group(1), int(m.group(3), 16)))
+            for m in re.finditer(r"([\w.]+):(0x[0-9A-Fa-f]+)(?:\s*(/|\.\.)\s*(0x[0-9A-Fa-f]+))?", line.split("|")[1]):
+                module, first = m.group(1), int(m.group(2), 16)
+                last = int(m.group(4), 16) if m.group(4) else first
+                if m.group(3) == "..":
+                    if last < first:
+                        raise ValueError(f"{path.name}: the area {m.group(0)} ends before it starts")
+                    out.update((module, a) for a in range(first, last + 1, 2))   # every place a function can start
+                out |= {(module, first), (module, last)}
     return out
 
 
