@@ -51,6 +51,10 @@ DllTrainerCase use the model functions too, so the names say nothing about battl
 | `0x001F0228` | `0x001F0228` | `_ZN10Unk_1F05586UnpackEPKv` | fills a trainer object (0x38 bytes, constructor `0x001F0558`) from a stored record; does nothing when the record's word at +8 is 0. Used by `0x001ECB70` for four records and by `DllBattle:0x00018BD0` |
 | `0x001E3EE0` | `0x001E3EE0` | `_ZN10Unk_1E3EE011LoadTrainerEii` | Battle Maison: place, then trainer number. Archive 0xB9 when the byte at +0x838 is set, else 0xB7. Called by `DllField:0x000957D4` |
 
+Omega Ruby, for addresses named only in the text: `0x001E3F98`, `0x001E400C`, `0x001ECB70`,
+`0x001F0558`, `0x003C18BC`, `0x003C1CDC`, `0x003C28C4`, `0x003C46CC` and the file table
+`0x00586B8A` are the same; `0x00455800` and `0x00458310` are 8 higher.
+
 ## The blend length
 
 - `0x00457CD4` writes +0x128 of the motion object. `0x003C1CDC` and `0x003C28C4`
