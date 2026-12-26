@@ -31,12 +31,14 @@ and called by `DllBattle:0x000137B8`.
 ## code.bin
 
 `Unk_458310` is the 0x94-byte model object, `Unk_453970` the list that owns it, `Unk_4E7BD4` a
-trainer class's entry. DllDendouDemo, DllHologramMail, DllSangoIntro, DllSequence and
-DllTrainerCase use the same functions, so the names say nothing about battles.
+trainer class's entry, `Unk_1F0558` a
+trainer read from a record, `Unk_1E3EE0` the Battle Maison's object. DllDendouDemo, DllHologramMail, DllSangoIntro, DllSequence and
+DllTrainerCase use the model functions too, so the names say nothing about battles.
 
 | Address | Omega Ruby | Proposed symbol | What shows it |
 |---|---|---|---|
 | `0x004E7BD4` | `0x004E7BDC` | `_ZN10Unk_4E7BD410GetModelNoEv` | -1 for classes 0x25 and 0x77, for 0xFF and for 15 and up |
+| `0x004E7C14` | `0x004E7C1C` | `_ZN10Unk_4E7BD415GetEntranceTypeEv` | low half of the byte at +4; -1 when the model number is 0xFF or 15 and up. Classes 0x25 and 0x77 are not refused here |
 | `0x00453970` | `0x00453978` | `_ZN10Unk_4539706CreateEPvS0_S0_` | allocates 0x94 bytes, constructor `0x00458310`, adds it to the list at +8. Argument types open |
 | `0x00453880` | `0x00453888` | `_ZN10Unk_4539708IsLoadedEP10Unk_458310` | state byte is 6. Already matched as `sub_00453880` |
 | `0x00453704` | `0x0045370C` | `_ZN10Unk_4539706DeleteEP10Unk_458310` | takes it out of the list, destroys and frees it; 0 when it is not loaded |
@@ -45,6 +47,9 @@ DllTrainerCase use the same functions, so the names say nothing about battles.
 | `0x00455850` | `0x00455858` | `_ZN10Unk_45831016IsMotionFinishedEv` | end frame not after the current one; 0 without a motion |
 | `0x00457B0C` | `0x00457B14` | `_ZN10Unk_45831014SetMotionSpeedEf` | body through `0x003C18BC`, then face and mouth |
 | `0x00457CD4` | `0x00457CDC` | `_ZN10Unk_45831020SetMotionBlendLengthEf` | +0x128 of the motion, see below |
+| `0x00458214` | `0x0045821C` | `_ZN10Unk_45831016RequestModelFileEPv` | asks archive 0x85 for the first of the model's five files (table at `0x00586B8A`), result to +8. Only when the byte at +2 is 0; for 1 it goes another way, through `0x0049F008`. Argument type open |
+| `0x001F0228` | `0x001F0228` | `_ZN10Unk_1F05586UnpackEPKv` | fills a trainer object (0x38 bytes, constructor `0x001F0558`) from a stored record; does nothing when the record's word at +8 is 0. Used by `0x001ECB70` for four records and by `DllBattle:0x00018BD0` |
+| `0x001E3EE0` | `0x001E3EE0` | `_ZN10Unk_1E3EE011LoadTrainerEii` | Battle Maison: place, then trainer number. Archive 0xB9 when the byte at +0x838 is set, else 0xB7. Called by `DllField:0x000957D4` |
 
 ## The blend length
 
@@ -55,6 +60,12 @@ DllTrainerCase use the same functions, so the names say nothing about battles.
   8.0 when the motion number changes, 0.0 when it stays the same. `0x004559B4` then sets 0.0
   again if the field was 0.0 before the call. So the value set beforehand only turns mixing on;
   its size is lost, and starting the same motion again turns mixing off.
+
+## Which Battle Maison list is which
+
+`0x001E3F98` and `0x001E400C` limit a count to 19 only while the byte at +0x838 is 0. The normal
+Maison ends after 20 battles and the Super one goes on, so archive 0xB7 should be the normal list
+and 0xB9 the Super one (concluded, not run).
 
 ## Not proposed
 
