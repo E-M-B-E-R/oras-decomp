@@ -21,6 +21,7 @@ old baselines in [log/](log/). The rules for evidence: [evidence.md](findings/ev
 | `PseudoGlobalVariable` and `TransVec`, two templates | [findings/nex-globals.md](findings/nex-globals.md) |
 | NEX remote calls: the 95 functions that send, and what their source must look like | [findings/nex-protocol-calls.md](findings/nex-protocol-calls.md) |
 | NEX replies: the dispatchers and the functions that read a call's results | [findings/nex-replies.md](findings/nex-replies.md) |
+| Trainers with a 3D model in battle: proposed names (not in `symbols.txt`) | [findings/trainer-models.md](findings/trainer-models.md) |
 | Calls the linker replaced: the sign, the search, the battle's event handlers | [findings/inlined-calls.md](findings/inlined-calls.md) |
 | Steps the compiler expanded: what their form changes (constants in registers, stores, tail calls) | [findings/expanded-steps.md](findings/expanded-steps.md) |
 | `0x005147BC` x 5, a sliding-window power function (open), and where `nop` comes from | [findings/window-power.md](findings/window-power.md) |
