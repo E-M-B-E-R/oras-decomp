@@ -145,7 +145,9 @@ struct Unk_Message {
 
 struct Unk_ScriptWindow {
     Unk_Message* m_message;
-    u8 pad_4[0x14];
+    u8 pad_4[8];
+    struct Unk_WindowPage* unk_C;
+    u8 pad_10[8];
     Unk_WindowPos* unk_18;
     Unk_ModelEvent* unk_1C;
 };
@@ -199,14 +201,19 @@ struct Unk_ScriptEvent {
         return m_trainers[index];
     }
 
-    u8 pad_0[0x10];
+    u8 pad_0[4];
+    u16 unk_4;
+    u8 pad_6[0xA];
     Unk_Character* m_character;
     u8 pad_14[8];
     u16 unk_1C;
     u8 pad_1E[2];
     u16 unk_20;
     u16 unk_22;
-    u8 pad_24[0x110];
+    u8 pad_24[8];
+    void* unk_2C;
+    u32 unk_30;
+    u8 pad_34[0x100];
     Unk_Interview* unk_134;
     u8 pad_138[0x14];
     Unk_ScriptTrainer m_trainers[2];
