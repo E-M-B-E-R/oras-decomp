@@ -37,13 +37,13 @@ struct Unk_Actor {
     virtual void v38();
     virtual void v3C();
     virtual void v40();
-    virtual void v44();
+    virtual void v44(const Vec3* turn, u32 a);
     virtual void v48();
     virtual const Vec3* v4C();
     virtual void v50();
     virtual void v54();
     virtual void v58(const Vec3* at);
-    virtual void v5C();
+    virtual void v5C(f32 angle);
     virtual void v60();
     virtual void v64();
     virtual void v68();
@@ -63,9 +63,9 @@ struct Unk_Actor {
     virtual void vA0();
     virtual void vA4();
     virtual void vA8(bool on);
-    virtual void vAC();
+    virtual void vAC(void* on, const void* name);
     virtual void vB0();
-    virtual void vB4();
+    virtual void vB4(const Vec3* at, const Vec3* turn, u32 kind);
     virtual void vB8();
     virtual void vBC();
     virtual void vC0();
