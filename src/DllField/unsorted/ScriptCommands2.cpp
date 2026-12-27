@@ -614,6 +614,12 @@ extern "C" s32 f_DllField_0005225C(Unk_Script* script, const s32* args) {
     return 0;
 }
 
+//! DllField:0x0005F7DC f_DllField_0005F7DC
+extern "C" s32 f_DllField_0005F7DC(Unk_Script* script, const s32* args) {
+    f_DllField_00000330(0, 0, 0);
+    return 0;
+}
+
 //! DllField:0x00052398 f_DllField_00052398
 extern "C" s32 f_DllField_00052398(Unk_Script* script, const s32* args) {
     u16 id = args[1];
@@ -813,6 +819,19 @@ extern "C" s32 f_DllField_00054108(Unk_Script* script, const s32* args) {
 
 //! DllField:0x0005492C f_DllField_0005492C
 extern "C" s32 f_DllField_0005492C(Unk_Script* script, const s32* args) {
+    Unk_Context* context = f_DllField_00001048();
+    Unk_Small now;
+    f_DllField_00000860(&now);
+    f_DllField_00000808(&now);
+    long long value = f_DllField_00000818(&now);
+    Unk_ScriptWork* work = context->m_work;
+    work->m_start = value;
+    f_DllField_00000828(&now);
+    return 0;
+}
+
+//! DllField:0x000602E4 f_DllField_000602E4
+extern "C" s32 f_DllField_000602E4(Unk_Script* script, const s32* args) {
     Unk_Context* context = f_DllField_00001048();
     Unk_Small now;
     f_DllField_00000860(&now);
