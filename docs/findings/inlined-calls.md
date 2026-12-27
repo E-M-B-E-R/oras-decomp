@@ -112,6 +112,13 @@ Of about 100 tried, 31 matched. What made them match:
   that holds `this` or the field's address matches, and it has no other reason, so it is not used.
   The 11 longer error handlers (`DllBattleMatch:0x000055A4`) match, but their copies have the same swap. An error
   code passed as a small `struct` by value does not change it.
+- **Such a copy with two registers swapped: check it with `set=fpreg`** (27 Dec 2026). The main method often matches with
+  both sets, the copy only with this one: 15 copies that master listed as open matched with their source unchanged
+  (11 in DllBattleMatch, `DllGift:0x00009754`, `DllTownmap:0x0000C824`, `0x004EED34`, `0x004EEBEC`). Seven others with
+  a matched main method stay open with both sets.
+- A source that gives only the copy and not the main method is not recorded: the compiler makes both from one source.
+  Open for that reason: `0x004EFA8C`, `0x004F19AC`, `DllBattleMatch:0x000196E4`, `DllField:0x000E9620`,
+  `DllGts:0x0001C234`, `DllTownmap:0x0000CF8C`.
 - A destructor that is also written for a second base (`src/DllPokeList/unsorted/SubDrawer_00010384.cpp`): one empty or
   short `~X()`; each base gets its real number of virtual methods (the offset between the vtables). A `delete` of a
   field in a small inline method (`Clear()`) loads the vtable first, as the game does; written in the destructor it

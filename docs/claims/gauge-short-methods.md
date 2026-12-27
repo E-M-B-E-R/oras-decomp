@@ -9,7 +9,7 @@ next: the longer functions of DllNuts, smallest first; later the title screen's 
 # Short virtual methods
 
 The commands of DllSequence share one description, `include/DllSequence/Command.h` (mine). Not
-touched: `tools/`, `scripts/`, `config/as-v1.4/symbols.txt`, DllField, DllBattle.
+touched: `tools/`, `scripts/`, `config/as-v1.4/symbols.txt`, DllBattle.
 
 Open in DllSequence, tried on 24 Dec with both flag sets:
 
@@ -86,3 +86,8 @@ nearly all the rest is the bought-in movie player.
 - Movie scene: `0x15F3C`, `0x15FC4` (5: a comparison and two loads the other way round), `0x17278` (8).
 - Player, small: `0xE7D8`, `0xE838` (4: a copy through a float register), `0xD610` (7), `0x1B928` (2),
   `0x18BBC` (6), `0x18CC8` (8), `0x18F38` (21). `0x18E74`, the same kind of maker, matches.
+
+Matches found in the attempts store that were not in the ledger, 27 December: 20 of 33 recorded. Not recorded, with reasons
+in [function-ends.md](../findings/function-ends.md) and [inlined-calls.md](../findings/inlined-calls.md): `0x001143E8`,
+`0x00170A28`, `0x003FE2FC`, `0x0046FDF8`, `DllBattleMatch:0x00019DB4` and six second copies whose main method differs.
+`DllBattle:0x0007EBD4` matches but lies outside this claim. `0x002969BC` matches only with a block of its own around one call (10 words without it), which has no other reason.

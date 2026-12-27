@@ -1,8 +1,10 @@
 #include "types.h"
 
-// A virtual method that overrides a slot of a second base. Its second copy, DllBattleMatch:0x0001B674, is not
-// matched yet: two registers are swapped there.
-// netapp::battle_match::proc::ProcRetire is the game's name; every other name and the fields are guesses.
+// A virtual method that overrides a slot of a second base. The compiler writes it twice: the second function
+// first moves `this` back by 88 bytes. netapp::battle_match::proc::ProcRetire is the game's name; every other
+// name and the fields are guesses.
+// fpreg (docs/decisions/0010): the default set was tried with the same source and the second function
+// differs; both match with this one.
 
 extern "C" {
 u32 f_DllBattleMatch_000003DC();
@@ -44,7 +46,8 @@ public:
     virtual void Handle11(u32, u32 a2);
 };
 
-//! DllBattleMatch:0x000055A4 _ZN6netapp12battle_match4proc10ProcRetire8Handle11Ejj
+//! DllBattleMatch:0x000055A4 _ZN6netapp12battle_match4proc10ProcRetire8Handle11Ejj set=fpreg
+//! DllBattleMatch:0x0001B674 _ZThn88_N6netapp12battle_match4proc10ProcRetire8Handle11Ejj set=fpreg
 void ProcRetire::Handle11(u32, u32 a2) {
     if (f_DllBattleMatch_00000654(f_DllBattleMatch_000003DC(), a2) == 0) {
         f_DllBattleMatch_000005E4(f_DllBattleMatch_000003DC(), a2);

@@ -1,8 +1,10 @@
 #include "types.h"
 
-// A virtual method that overrides a slot of a second base. Its second copy, DllBattleMatch:0x0001B8F0, is not
-// matched yet: two registers are swapped there.
-// ProcCheckCommunity is the game's name; every other name and the fields are guesses.
+// A virtual method that overrides a slot of a second base. The compiler writes it twice: the second function
+// first moves `this` back by 88 bytes. ProcCheckCommunity is the game's name; every other name and the fields
+// are guesses.
+// fpreg (docs/decisions/0010): the default set was tried with the same source and the second function
+// differs; both match with this one.
 
 extern "C" {
 class Unk_Buffer;
@@ -53,7 +55,8 @@ public:
     virtual void Handle5(u32 a1, u32 a2);
 };
 
-//! DllBattleMatch:0x000129A4 _ZN6netapp12battle_match4proc18ProcCheckCommunity7Handle5Ejj
+//! DllBattleMatch:0x000129A4 _ZN6netapp12battle_match4proc18ProcCheckCommunity7Handle5Ejj set=fpreg
+//! DllBattleMatch:0x0001B8F0 _ZThn88_N6netapp12battle_match4proc18ProcCheckCommunity7Handle5Ejj set=fpreg
 void ProcCheckCommunity::Handle5(u32 a1, u32 a2) {
     Unk_Buffer text;
     f_DllBattleMatch_00000BAC(f_DllBattleMatch_00000AEC(f_DllBattleMatch_00000BA4(f_DllBattleMatch_00000AEC(text, data_DllBattleMatch_0001D66C), a2), data_DllBattleMatch_0001D668), a1);

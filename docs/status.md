@@ -6,24 +6,25 @@ Written by `python -I scripts/status.py` from the ledgers, `docs/claims/` and `d
 
 | Version | Functions | Bytes of code | code.bin bytes | Module bytes |
 |---|---:|---:|---:|---:|
-| Alpha Sapphire v1.4 | 17,308 of 48,189 (35.92 %) | 707,948 of 9,316,872 (7.60 %) | 335,476 of 4,691,964 (7.15 %) | 372,472 of 4,624,908 (8.05 %) |
-| Omega Ruby v1.4 | 17,305 of 48,189 (35.91 %) | 707,600 of 9,316,920 (7.59 %) | 335,472 of 4,691,972 (7.15 %) | 372,128 of 4,624,948 (8.05 %) |
+| Alpha Sapphire v1.4 | 17,345 of 48,189 (35.99 %) | 712,236 of 9,316,872 (7.64 %) | 337,488 of 4,691,964 (7.19 %) | 374,748 of 4,624,908 (8.10 %) |
+| Omega Ruby v1.4 | 17,342 of 48,189 (35.99 %) | 711,888 of 9,316,920 (7.64 %) | 337,484 of 4,691,972 (7.19 %) | 374,404 of 4,624,948 (8.10 %) |
 
 Where the unmatched bytes are (Alpha Sapphire v1.4, by function size):
 
 | Size | Functions | Matched | Unmatched bytes | Share of unmatched |
 |---|---:|---:|---:|---:|
-| 0–64 B | 22,985 | 15,052 | 297,176 | 3.45 % |
-| 65–128 B | 7,519 | 1,080 | 613,852 | 7.13 % |
-| 129–256 B | 7,550 | 752 | 1,269,708 | 14.75 % |
-| 257–512 B | 5,913 | 328 | 2,011,166 | 23.36 % |
-| 513–1024 B | 2,889 | 55 | 2,000,246 | 23.23 % |
-| 1025 B and up | 1,333 | 41 | 2,416,776 | 28.07 % |
+| 0–64 B | 22,985 | 15,066 | 296,456 | 3.45 % |
+| 65–128 B | 7,519 | 1,089 | 613,060 | 7.12 % |
+| 129–256 B | 7,550 | 764 | 1,267,720 | 14.73 % |
+| 257–512 B | 5,913 | 330 | 2,010,378 | 23.36 % |
+| 513–1024 B | 2,889 | 55 | 2,000,246 | 23.25 % |
+| 1025 B and up | 1,333 | 41 | 2,416,776 | 28.09 % |
 
 ## Claims
 
 | Owner | Scope | Branch | Since | Now | File |
 |---|---|---|---|---|---|
+| Gauge | the open functions of DllField (2,810, 849 KB on 27 December), and main-program functions one of them needs | match/short-methods | 2026-12-27 | groups with the same code and the second copies of virtual methods first, then the larger functions class by class | [gauge-dllfield.md](claims/gauge-dllfield.md) |
 | Gauge | open functions up to 128 bytes without a recorded try in DllSequence, DllUSSecretBase, DllSangoZukan, DllSparring, DllPokeList and DllBattleMatch; later all of DllNuts and DllTitle | match/short-methods | 2026-12-24 | the longer functions of DllNuts, smallest first; later the title screen's main step 0x18184 and its set-up 0x175D8 (open ones below) | [gauge-short-methods.md](claims/gauge-short-methods.md) |
 | Gemini | 21 open DIFFER sources (MoveModel, AnimBlendOp*, field::Event…, bics/IsMaskOn) | wip/open-record-anim-dllfield | 2026-12-15 | (not recorded; carried over from docs/research.md when it was split) | [gemini-lane-a-wip.md](claims/gemini-lane-a-wip.md) |
 
