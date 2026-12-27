@@ -135,3 +135,36 @@ extern "C" void f_DllBattle_000CE170(Unk_EventFactor* factor, Unk_Flow* flow, u8
         f_DllBattle_00050DC0(0x32, 0x14CD);
     }
 }
+
+//! DllBattle:0x000B0304 f_DllBattle_000B0304
+extern "C" void f_DllBattle_000B0304(Unk_EventFactor* factor, Unk_Flow* flow, u8 pokemon, s32* work) {
+    if (f_DllBattle_00071668(4) == pokemon) {
+        Unk_BattlePokemon* user = f_DllBattle_00058C4C(flow, pokemon);
+        if (user->Get0C() == 0x84 && f_DllBattle_00056258(user) == 0 && f_DllBattle_00071668(0x1B) == 1) {
+            f_DllBattle_00050DC0(0x36, 0x2000);
+        }
+    }
+}
+
+static u32 ItemParam(Unk_EventFactor* factor, u8 param) {
+    u16 item = factor->GetSubId();
+    return f_DllBattle_00050EB0(item, param);
+}
+
+//! DllBattle:0x000B0714 f_DllBattle_000B0714 set=fpreg
+extern "C" void f_DllBattle_000B0714(Unk_EventFactor* factor, Unk_Flow* flow, u8 pokemon, s32* work) {
+    if (f_DllBattle_00071668(4) == pokemon) {
+        u32 value = 100 - ItemParam(factor, 3);
+        f_DllBattle_00050DC0(0x36, static_cast<s32>(value > 0 ? value * 4096 + 0.5f : value * 4096 - 0.5f) / 100);
+    }
+}
+
+//! DllBattle:0x000B1280 f_DllBattle_000B1280
+extern "C" void f_DllBattle_000B1280(Unk_EventFactor* factor, Unk_Flow* flow, u8 pokemon, s32* work) {
+    if (f_DllBattle_00071668(4) == pokemon) {
+        Unk_BattlePokemon* user = f_DllBattle_00058C4C(flow, pokemon);
+        if ((user->Get0C() != 0x29E || user->unk_153 != 5) && f_DllBattle_0001D8D8(flow, pokemon) != 0) {
+            f_DllBattle_00050DC0(0x36, 0x1800);
+        }
+    }
+}

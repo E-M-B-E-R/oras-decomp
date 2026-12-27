@@ -165,3 +165,35 @@ extern "C" void f_DllBattle_000BA2A8(Unk_EventFactor* factor, Unk_Flow* flow, u8
         f_DllBattle_00050884(flow, 0x29, pokemon);
     }
 }
+
+static u32 ItemParam(Unk_EventFactor* factor, u8 param) {
+    u16 item = factor->GetSubId();
+    return f_DllBattle_00050EB0(item, param);
+}
+
+static bool IsHungry(Unk_EventFactor* factor, Unk_Flow* flow, u8 pokemon) {
+    f_DllBattle_00058C4C(flow, pokemon);
+    return f_DllBattle_0005066C(flow, pokemon, ItemParam(factor, 3)) != 0;
+}
+
+//! DllBattle:0x000B43F4 f_DllBattle_000B43F4
+extern "C" void f_DllBattle_000B43F4(Unk_EventFactor* factor, Unk_Flow* flow, u8 pokemon, s32* work) {
+    if (IsHungry(factor, flow, pokemon)) {
+        f_DllBattle_000508A8(factor);
+        f_DllBattle_00050884(flow, 0, pokemon);
+    }
+}
+
+// the same with the parameter cut to a byte
+static bool IsHungryByte(Unk_EventFactor* factor, Unk_Flow* flow, u8 pokemon) {
+    f_DllBattle_00058C4C(flow, pokemon);
+    return f_DllBattle_0005066C(flow, pokemon, static_cast<u8>(ItemParam(factor, 3))) != 0;
+}
+
+//! DllBattle:0x000B4894 f_DllBattle_000B4894
+extern "C" void f_DllBattle_000B4894(Unk_EventFactor* factor, Unk_Flow* flow, u8 pokemon, s32* work) {
+    if (IsHungryByte(factor, flow, pokemon)) {
+        f_DllBattle_000508A8(factor);
+        f_DllBattle_00050884(flow, 0, pokemon);
+    }
+}

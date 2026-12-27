@@ -1,120 +1,14 @@
 #ifndef DLLBATTLE_EVENTHANDLERS_H
 #define DLLBATTLE_EVENTHANDLERS_H
 
-#include "types.h"
+#include "DllBattle/BattleTypes.h"
 
 // What the battle's event handlers work with. A handler is called with the factor it belongs to, the server
 // flow, the pokemon the factor is on and the factor's work words. Every class, field and function name is a
 // guess; f_DllBattle_XXXXXXXX is the function at that offset.
 
-// the source of an event: an ability, item, move or field effect (m_subId is its number)
-struct Unk_EventFactor {
-    u16 GetSubId() const;
-    u8 Get3B() const;
-    void Set0C(u32 value);
-
-    u8 unk_0[0xc];
-    u32 unk_C;
-    u8 unk_10[0x28];
-    u16 m_subId;
-    u8 unk_3A;
-    u8 unk_3B;
-};
-
-struct Unk_Entry;
-struct Unk_Rule;
-struct Unk_Field;
-struct Unk_Rules;
-
-struct Unk_Flow {
-    void* Get20();
-
-    Unk_Entry* unk_0;
-    Unk_Rule* rule;
-    Unk_Field* field;
-    void* queue;
-    u32 unk_10[3];
-    Unk_Rules* rules;
-    u8 unk_20[4];
-};
-
-// how long a condition lasts, packed in a word. A struct: the functions that make one return it by value, and
-// a request's is stored before the fields after it.
-struct Unk_Condition {
-    union {
-        u32 raw;
-        struct {
-            u32 kind : 3;  // 0 is none
-            u32 turns : 6;
-            u32 value : 16;
-            u32 rest : 7;
-        };
-    };
-};
-
 // whether a factor keeps another one from acting; it gets the other one's kind, event, id and pokemon (guess)
 typedef bool (*Unk_Blocker)(Unk_EventFactor* factor, Unk_Flow* flow, u32 kind, u32 event, u16 id, u8 pokemon);
-
-struct Unk_MoveSlot {
-    u16 move;
-    u8 points;
-    u8 unk_3;
-    u8 unk_4;
-    u8 unk_5;
-};
-
-// a move of a pokemon in battle: its own one and the one it has at the moment (guess)
-struct Unk_BattleMove {
-    Unk_MoveSlot own;
-    Unk_MoveSlot now;
-    u8 unk_C[2];
-};
-
-struct Unk_BattlePokemon {
-    u16 Get0C() const;
-    u16 Get12() const;
-    u16 Get14() const;
-    u8 GetMoveCount() const;
-    u8 Get155() const;
-    void* Get0() const;
-
-    void* unk_0;
-    u8 unk_4[8];
-    u16 unk_C;  // compared with species numbers
-    u8 unk_E[4];
-    u16 unk_12;  // the held item
-    u16 unk_14;
-    u8 unk_16[3];
-    u8 unk_19;  // its number in the battle
-    u8 unk_1A[2];
-    Unk_Condition conditions[0x26];
-    u8 unk_B4[0x42];
-    u16 values[5];  // attack, defense, special attack, special defense, speed
-                    // (guess)
-    u8 types[3];
-    u8 unk_103;
-    s8 stages[7];  // 6 is unchanged (guess)
-    u8 unk_10B[0xb];
-    Unk_BattleMove moves[4];
-    u16 unk_14E;
-    u16 unk_150;
-    u8 unk_152;  // how many moves
-    u8 unk_153;  // the form
-    u8 unk_154;
-    u8 unk_155;
-    u8 unk_156;
-    u8 unk_157;  // the type it gained (guess)
-    u8 unk_158[0xe];
-    u8 flags166[3];
-    u8 flags169[4];
-    u8 counters[5];
-};
-
-// a team: up to six pokemon (guess)
-struct Unk_Party {
-    Unk_BattlePokemon* pokemon[6];
-    u8 count;
-};
 
 // a message with its arguments
 struct Unk_Text {
@@ -320,10 +214,10 @@ struct Unk_RequestShare : Unk_Request {
     u8 unk_5;
     u8 unk_6;
     u8 unk_7;  // the pokemon
-    u32 unk_8;
-    u32 unk_C;
-    u32 unk_10;
-    u32 unk_14;  // how much
+    u8 unk_8;  // the other one
+    u8 unk_9[11];
+    s32 unk_14;  // how much, and how much for the other one
+    s32 unk_18;
 };
 
 struct Unk_Pair {
@@ -334,12 +228,6 @@ struct Unk_Pair {
 struct Unk_BytePair {
     u8 unk_0;
     u8 unk_1;
-};
-
-// what a pokemon chose to do, its kind in the low bits (guess)
-struct Unk_Action {
-    u32 kind : 4;
-    u32 rest : 28;
 };
 
 // one entry of what a pokemon was hit by (guess)
@@ -375,7 +263,7 @@ Unk_EventFactor* f_DllBattle_000512FC(u32 type, u32 pokemon);    // the first fa
 Unk_EventFactor* f_DllBattle_000512AC(Unk_EventFactor* factor);  // the next one
 void f_DllBattle_00051108(Unk_EventFactor* factor);              // removes it
 u32 f_DllBattle_0004FF0C(Unk_EventFactor* factor, u32 value);
-void f_DllBattle_0004E870(Unk_EventFactor* factor, Unk_Flow* flow, u32 pokemon, u32 value, u32 form);
+void f_DllBattle_0004E870(Unk_EventFactor* factor, Unk_Flow* flow, u8 pokemon, u8 form, u32 flag);
 bool f_DllBattle_000CE8B0(Unk_EventFactor* factor, Unk_Flow* flow, u32 kind, u32 event, u16 id, u8 pokemon);
 bool f_DllBattle_000CE8D8(Unk_EventFactor* factor, Unk_Flow* flow, u32 kind, u32 event, u16 id, u8 pokemon);
 
@@ -397,10 +285,10 @@ u32 f_DllBattle_000D37BC(void* record, u32 turn);
 void f_DllBattle_0001DCFC(Unk_Flow* flow, u32 first, u32 second, u32 move, u32, u32);
 void f_DllBattle_00022534(Unk_Flow* flow, u32 pokemon);
 void f_DllBattle_0004ECC0(Unk_Flow* flow, u32 pokemon, u32 form, u32 message, u32);
-u32 f_DllBattle_0004F4E8(Unk_Flow* flow, u32 pokemon);
+u32 f_DllBattle_0004F4E8(Unk_Flow* flow, u8 pokemon);
 s32 f_DllBattle_0004F918(Unk_Flow* flow, u32 pokemon);
 void f_DllBattle_0004FE34(Unk_Flow* flow, u32 value);
-void f_DllBattle_00050884(Unk_Flow* flow, u32 type, u32 pokemon);
+void f_DllBattle_00050884(Unk_Flow* flow, u32 type, u8 pokemon);
 u32 f_DllBattle_00058B78(Unk_Flow* flow, u32 species, u32 item);
 u32 f_DllBattle_00058C98(Unk_Flow* flow);
 u8 f_DllBattle_00079690(Unk_Flow* flow, u32 pokemon);
@@ -451,7 +339,7 @@ Unk_Condition f_DllBattle_000502EC(u32 value);
 u32 f_DllBattle_000504E4(u8 first, u8 second);
 u32 f_DllBattle_00050EB0(u32 item, u8 param);  // a parameter of an item (guess)
 Unk_Condition f_DllBattle_000657BC(u32 condition);
-u32 f_DllBattle_0007A770(u32 pokemon);
+u8 f_DllBattle_0007A770(u32 pokemon);
 Unk_Condition f_DllBattle_0007CD74(u32 pokemon);
 u32 f_DllBattle_000AD970(u16 move);
 u32 f_DllBattle_000004A8(u32 move, u32 value);
@@ -467,7 +355,6 @@ u32 f_DllBattle_00056714(Unk_BattlePokemon* pokemon, u8 slot);
 u8 f_DllBattle_0004EC34(Unk_Flow* flow, u8 pokemon, u8* list);
 u32 f_DllBattle_00077FC4(Unk_Flow* flow, u8 pokemon, u16 move);
 bool f_DllBattle_000AD850(u32 value);
-void f_DllBattle_000003A8(u32, u32, u32);
 u32 f_DllBattle_0004FE60(Unk_Flow* flow, u8 pokemon);
 
 u32 f_DllBattle_00000420(u32 a, u32 b);
@@ -508,9 +395,9 @@ void f_DllBattle_0004F038(Unk_Flow* flow, u8 pokemon, s32* work, u32 a, u32 b);
 u32 f_DllBattle_0004F314(s32 value);
 void f_DllBattle_0004F328(Unk_Flow* flow, u8 pokemon, u8 other);
 u32 f_DllBattle_0004F4C0(Unk_Flow* flow, u8 pokemon);
-u16 f_DllBattle_0004F578(u8* list);
+u16 f_DllBattle_0004F578(const Unk_Action* action);
 u8 f_DllBattle_0004F594(u8 position, u32 value);
-u32 f_DllBattle_0004F6B4(Unk_Flow* flow, u8 pokemon, u8* list);
+u32 f_DllBattle_0004F6B4(Unk_Flow* flow, u8 pokemon, Unk_Action* action);
 u32 f_DllBattle_0004F734(Unk_Flow* flow);
 s32 f_DllBattle_0004F744(Unk_BattlePokemon* pokemon, u32 stat);
 u32 f_DllBattle_0004F7EC(Unk_Flow* flow);
@@ -525,12 +412,12 @@ void f_DllBattle_0004FBEC(Unk_EventFactor* factor, Unk_Flow* flow, u8 pokemon, s
 void f_DllBattle_0004FC84(Unk_Flow* flow, u8 pokemon);
 Unk_Condition f_DllBattle_0004FD78(u32 turns);
 bool f_DllBattle_0004FE40(u16 value);
-u32 f_DllBattle_0004FEDC(Unk_Flow* flow);
+u32 f_DllBattle_0004FEDC(Unk_Flow* flow, u8 pokemon);
 u32 f_DllBattle_0004FF6C(Unk_Flow* flow, u8 pokemon);
 u32 f_DllBattle_00050060(Unk_BattlePokemon* pokemon, u32 a);
 u32 f_DllBattle_0005007C(Unk_BattlePokemon* pokemon);
 void f_DllBattle_000500D4(Unk_EventFactor* factor, Unk_Flow* flow, u8 pokemon, u32 a, u32 b);
-bool f_DllBattle_000502B0(Unk_Flow* flow, u32 value);
+u32 f_DllBattle_000502B0(Unk_Flow* flow, u32 value);
 void f_DllBattle_00050308(Unk_Flow* flow, u8 pokemon, u32 a);
 void f_DllBattle_00050374(u32 condition, Unk_BattlePokemon* pokemon, Unk_Condition* time);
 void f_DllBattle_0005051C(Unk_EventFactor* factor, Unk_Flow* flow, u8 pokemon, s32* work, u32 kind);

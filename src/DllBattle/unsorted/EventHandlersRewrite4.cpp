@@ -37,3 +37,20 @@ extern "C" void f_DllBattle_000CE9C8(Unk_EventFactor* factor, Unk_Flow* flow, u8
         f_DllBattle_0006B618(0x36, 0xC00);
     }
 }
+
+static u32 ItemParam(Unk_EventFactor* factor, u8 param) {
+    u16 item = factor->GetSubId();
+    return f_DllBattle_00050EB0(item, param);
+}
+
+//! DllBattle:0x000B0F94 f_DllBattle_000B0F94 set=fpreg
+extern "C" void f_DllBattle_000B0F94(Unk_EventFactor* factor, Unk_Flow* flow, u8 pokemon, s32* work) {
+    if (f_DllBattle_00071668(2) == pokemon) {
+        u8 kind = f_DllBattle_00071668(0x56);
+        if (kind == 1 || kind == 0) {
+            u32 value = f_DllBattle_00071668(0x1F);
+            f_DllBattle_0007CBA0(&value, ItemParam(factor, 3));
+            f_DllBattle_0006B618(0x1F, value);
+        }
+    }
+}
