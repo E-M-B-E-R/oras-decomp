@@ -143,10 +143,45 @@ struct Unk_Light {
     u8 unk_201;
 };
 
+struct Unk_Game;
+
+struct Unk_Task {
+    u8 unk_0[0x10];
+    void* work;
+};
+
+extern "C" {
+Unk_Task* f_DllBattle_00000CB0(void* list, void (*run)(Unk_Task*, void*), u32 size, u32 priority);
+void f_DllBattle_00000E08(void* list, Unk_Task* task);
+void f_DllBattle_000003B8(u32, u32, u32);
+}
+
+// The work that goes on for some frames; each has its own values.
 struct Unk_Tasks {
-    void* unk_0;
-    u8 unk_4[0x38];
-    u32 count;
+    Unk_Game* game;
+    u8 list[0x38];
+    s32 count;
+
+    void* Begin(void (*run)(Unk_Task*, void*), u32 size, u32 priority) {
+        Unk_Task* task = f_DllBattle_00000CB0(list, run, size, priority);
+        if (task == 0) {
+            f_DllBattle_000003B8(0, 0, 0);
+        }
+        count++;
+        return task->work;
+    }
+    void End(Unk_Task* task) {
+        f_DllBattle_00000E08(list, task);
+        count--;
+    }
+};
+
+struct Unk_View;
+
+struct Unk_Panel {
+    Unk_View* view;
+    void* sheet;
+    void* pane;
 };
 
 struct Unk_Link {
@@ -235,7 +270,7 @@ struct Unk_View {
     virtual void v134();
     virtual void v138();
     virtual void v13C();
-    virtual void v140();
+    virtual void v140(Vec3* at, Vec3* look, f32* angle);  // the camera
     virtual void v144();
     virtual void v148();
     virtual void v14C();
