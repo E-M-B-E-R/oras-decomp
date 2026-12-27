@@ -76,7 +76,8 @@ struct Unk_MoveSlot {
     u8 points;
     u8 unk_3;
     u8 unk_4;
-    u8 unk_5;
+    u8 unk_5_0 : 4;
+    u8 unk_5_4 : 4;
 };
 
 // a move of a pokemon in battle: its own one and the one it has at the moment (guess)
@@ -98,7 +99,8 @@ struct Unk_BattlePokemon {
     }
 
     void* unk_0;
-    u8 unk_4[8];
+    u32 unk_4;
+    u32 unk_8;
     u16 unk_C;  // compared with species numbers
     u16 unk_E;   // the most health (guess)
     u16 unk_10;  // its health (guess)
@@ -106,15 +108,21 @@ struct Unk_BattlePokemon {
     u16 unk_14;
     u8 unk_16[3];
     u8 unk_19;  // its number in the battle
-    u8 unk_1A[2];
+    u8 unk_1A;
+    u8 unk_1B_0 : 5;  // the form it had before (guess)
+    u8 unk_1B_5 : 1;
+    u8 unk_1B_6 : 1;
+    u8 unk_1B_7 : 1;
     Unk_Condition conditions[0x26];
-    u8 unk_B4[0x42];
+    u8 unk_B4[0x40];
+    u16 unk_F4;
     u16 values[5];  // attack, defense, special attack, special defense, speed
                     // (guess)
     u8 types[3];
     u8 unk_103;
     s8 stages[7];  // 6 is unchanged (guess)
-    u8 unk_10B[0xb];
+    u8 unk_10B;
+    u8 unk_10C[0xa];
     Unk_BattleMove moves[4];
     u16 unk_14E;
     u16 unk_150;
@@ -358,9 +366,15 @@ struct Unk_Flow {
     u8 unk_DB8[4];
     Unk_Copy* copy;
     Unk_Seen* seen;
-    u8 unk_DC4[0x2C8];
+    u8 unk_DC4[0x2BC];
+    u32 unk_1080;
+    u32 unk_1084;
+    u8 unk_1088;
+    u8 unk_1089;
+    u8 unk_108A[2];
     u8 count;  // of the orders
-    u8 unk_108D[4];
+    u8 unk_108D;
+    u8 unk_108E[3];
     u8 unk_1091;
     u8 unk_1092;
     u8 flags;

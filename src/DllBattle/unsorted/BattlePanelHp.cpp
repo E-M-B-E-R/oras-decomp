@@ -61,7 +61,7 @@ extern "C" void f_DllBattle_00057768(Unk_PanelEC* panel, u32 index, Unk_BattlePo
     {
         void* item = f_DllBattle_00001020(panel->unk_EC, row->unk_8);
         Unk_String icon;
-        f_DllBattle_00001668(&icon, f_DllBattle_00000508(panel->unk_1C, panel->unk_2C), 2);
+        f_DllBattle_00001668(&icon, f_DllBattle_00000508(panel->unk_1C, panel->images[1]), 2);
         f_DllBattle_00064AAC(item, 0, &icon);
         if (user->Get12() == 0) {
             f_DllBattle_000015E8(&panel->unk_4, panel->unk_EC, row->unk_8);
@@ -97,7 +97,7 @@ extern "C" void f_DllBattle_0005795C(Unk_PanelE8* panel, u32 index, Unk_BattlePo
     {
         void* item = f_DllBattle_00001020(panel->unk_E8, row->unk_8);
         Unk_String icon;
-        f_DllBattle_00001668(&icon, f_DllBattle_00000508(panel->unk_1C, panel->unk_2C), 2);
+        f_DllBattle_00001668(&icon, f_DllBattle_00000508(panel->unk_1C, panel->images[1]), 2);
         f_DllBattle_00064AAC(item, 0, &icon);
         if (user->Get12() == 0) {
             f_DllBattle_000015E8(&panel->unk_4, panel->unk_E8, row->unk_8);
@@ -141,7 +141,7 @@ extern "C" void f_DllBattle_00096DFC(Unk_PanelE8* panel) {
     {
         void* pane = f_DllBattle_00001020(panel->unk_E8, 0xA);
         Unk_String icon;
-        f_DllBattle_00001668(&icon, f_DllBattle_00000508(panel->unk_1C, panel->unk_2C), 2);
+        f_DllBattle_00001668(&icon, f_DllBattle_00000508(panel->unk_1C, panel->images[1]), 2);
         f_DllBattle_00064AAC(pane, 0, &icon);
     }
     f_DllBattle_000016B0(&panel->unk_4, panel->unk_E8, 0xA, panel->unk_D4->Get12() != 0);
@@ -182,7 +182,7 @@ extern "C" void f_DllBattle_000977B4(Unk_PanelE0* panel) {
     {
         void* pane = f_DllBattle_00001020(panel->unk_E0, 0xA);
         Unk_String icon;
-        f_DllBattle_00001668(&icon, f_DllBattle_00000508(panel->unk_1C, panel->unk_2C), 2);
+        f_DllBattle_00001668(&icon, f_DllBattle_00000508(panel->unk_1C, panel->images[1]), 2);
         f_DllBattle_00064AAC(pane, 0, &icon);
     }
     f_DllBattle_000016B0(&panel->unk_4, panel->unk_E0, 0xA, panel->unk_D4->Get12() != 0);

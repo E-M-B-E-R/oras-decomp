@@ -10,13 +10,29 @@ struct Unk_String {
     u32 unk_0[5];
 };
 
+// the picture of a pokemon that a panel shows
+struct Unk_PanelIcon {
+    u16 species;
+    u8 form;
+    u8 gender;
+    u8 unk_4;
+    s8 unk_5;
+    u32 unk_8;
+};
+
 struct Unk_Panel {
     void* unk_0;
-    u8 unk_4[0x18];
-    void* unk_1C;
-    u8 unk_20[0xc];
-    u32 unk_2C;
-    u8 unk_30[0xa4];
+    void* unk_4;  // the texts
+    u8 unk_8[4];
+    void* heap;
+    u8 unk_10[8];
+    void* unk_18;
+    void* unk_1C;  // the pictures
+    u8 unk_20[8];
+    u32 images[4];
+    void* unk_38;
+    Unk_PanelIcon icons[6];
+    u8 unk_84[0x50];
 };
 
 // The panels that show one pokemon differ in where the pokemon and the layout are.

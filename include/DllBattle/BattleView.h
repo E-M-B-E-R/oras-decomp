@@ -131,7 +131,7 @@ struct Unk_ViewModel {
     u8 pad_17F[0x11];
     u8 unk_190;
     u8 pad_191[0x1];
-    u8 unk_192;
+    s8 unk_192;
     u8 pad_193[0x1];
     u8 unk_194;
 };
@@ -224,6 +224,13 @@ struct Unk_ViewMusic {
     u8 unk_25;
 };
 
+struct Unk_ViewSlide {
+    u32 to;
+    u8 unk_4;
+    u32 unk_8;
+    u32 unk_C;
+};
+
 // the gauge with a pokemon's HP
 struct Unk_ViewGauge {
     virtual void v0();
@@ -238,14 +245,12 @@ struct Unk_ViewGauge {
     Unk_View* view;
     u8 pad_8[0x4];
     Unk_BattlePokemon* pokemon;
-    u8 pad_10[0x25];
+    u8 unk_10;
+    u8 pad_11[0x24];
     u8 unk_35;
     u8 pad_36[0x6];
     u32 unk_3C;
-    u32 unk_40;
-    u8 pad_44[0x4];
-    u32 unk_48;
-    u32 unk_4C;
+    Unk_ViewSlide slide;
     u8 unk_50;
 };
 
@@ -453,6 +458,16 @@ struct Unk_ViewPlates {
     u8 unk_11F;
 };
 
+struct Unk_ViewLate {
+    u8 pad_0[0xC8];
+    u32 unk_C8;
+    u8 pad_CC[5];
+    u8 unk_D1;
+    u8 pad_D2[6];
+    u32 unk_D8;
+    u8 unk_DC;
+};
+
 struct Unk_ViewData {
     Unk_View* view;
     u8 pad_4[0x4];
@@ -503,18 +518,13 @@ struct Unk_ViewData {
     Unk_ViewPlates plates;
     u8 pad_770[0x4];
     void* unk_774;
-    u8 pad_778[0xD0];
-    u32 unk_848;
-    u8 pad_84C[0x5];
-    u8 unk_851;
-    u8 pad_852[0x6];
-    u32 unk_858;
-    u8 unk_85C;
-    u8 pad_85D[0x87];
+    u8 pad_778[0x8];
+    Unk_ViewLate late;
+    u8 pad_860[0x84];
     Unk_ViewGauge* gauges[6];
     u32 unk_8FC;
     u8 pad_900[0xCC];
-    u8 unk_9CC;
+    s8 unk_9CC;
     u8 unk_9CD;
     u8 pad_9CE[0x6];
     f32 unk_9D4[10];
@@ -545,17 +555,17 @@ struct Unk_View {
     virtual Unk_Party* PartyOf();
     virtual void v18();
     virtual void v19();
-    virtual void v20();
+    virtual bool v20();
     virtual void v21();
     virtual void v22();
     virtual void v23();
-    virtual bool v24();
+    virtual u32 v24();
     virtual u32 Mode();
     virtual u32 v26();
     virtual void v27();
     virtual void v28();
     virtual u32 v29();
-    virtual void v30();
+    virtual bool v30();
     virtual u32 v31();
     virtual void v32();
     virtual void v33();
@@ -609,7 +619,7 @@ struct Unk_View {
     virtual void v81();
     virtual u32 PositionOf(u32 pokemon);
     virtual u32 v83(u32 a);
-    virtual void v84();
+    virtual u32 v84(u32 a);
     virtual void v85();
     virtual void v86();
     virtual void v87();
@@ -663,7 +673,7 @@ struct Unk_View {
     u8 unk_262;
     u8 pad_263[0x4];
     u8 unk_267;
-    u8 unk_268;
+    s8 unk_268;
     u8 pad_269[0x5F];
     s32 count;
     u8 pad_2CC[0x1CC];

@@ -145,7 +145,7 @@ void f_DllBattle_00076190(Unk_BattlePokemon* pokemon, u32 condition);
 u32 f_DllBattle_000761E4(Unk_Rules* rules, u32 effect, u32 time);
 void f_DllBattle_000763F4(Unk_BattlePokemon* pokemon, u32 form);
 void f_DllBattle_000768E8(void* rule, u8 position, u8* side, u8* index);
-u32 f_DllBattle_00076BF0(Unk_Field* field);
+Unk_BattlePokemon* f_DllBattle_00076BF0(Unk_Field* field, u32 place);
 void f_DllBattle_00076C38(Unk_BattlePokemon* pokemon, u32 a);
 void f_DllBattle_00077650(Unk_BattlePokemon* pokemon, u32 kind, u32 value);
 u32 f_DllBattle_000776C0(Unk_Rules* rules, u32 effect, Unk_Condition time, u32 a);

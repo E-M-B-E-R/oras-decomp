@@ -95,7 +95,7 @@ extern "C" void f_DllBattle_00053A54(Unk_PanelF4* panel) {
     {
         void* pane = f_DllBattle_00001020(panel->unk_E0, 0x10);
         Unk_String icon;
-        f_DllBattle_00001668(&icon, f_DllBattle_00000508(panel->unk_1C, panel->unk_2C), 2);
+        f_DllBattle_00001668(&icon, f_DllBattle_00000508(panel->unk_1C, panel->images[1]), 2);
         f_DllBattle_00064AAC(pane, 0, &icon);
     }
     f_DllBattle_000016B0(&panel->unk_4, panel->unk_E0, 0x10, panel->unk_F4->Get12() != 0);
@@ -120,7 +120,7 @@ extern "C" void f_DllBattle_00056C8C(Unk_PanelF4* panel) {
     {
         void* pane = f_DllBattle_00001020(panel->unk_E0, 0x18);
         Unk_String icon;
-        f_DllBattle_00001668(&icon, f_DllBattle_00000508(panel->unk_1C, panel->unk_2C), 2);
+        f_DllBattle_00001668(&icon, f_DllBattle_00000508(panel->unk_1C, panel->images[1]), 2);
         f_DllBattle_00064AAC(pane, 0, &icon);
     }
     f_DllBattle_000016B0(&panel->unk_4, panel->unk_E0, 0x18, panel->unk_F4->Get12() != 0);
@@ -145,7 +145,7 @@ extern "C" void f_DllBattle_0005726C(Unk_PanelF4* panel) {
     {
         void* pane = f_DllBattle_00001020(panel->unk_E0, 0x10);
         Unk_String icon;
-        f_DllBattle_00001668(&icon, f_DllBattle_00000508(panel->unk_1C, panel->unk_2C), 2);
+        f_DllBattle_00001668(&icon, f_DllBattle_00000508(panel->unk_1C, panel->images[1]), 2);
         f_DllBattle_00064AAC(pane, 0, &icon);
     }
     f_DllBattle_000016B0(&panel->unk_4, panel->unk_E0, 0x10, panel->unk_F4->Get12() != 0);
@@ -170,7 +170,7 @@ extern "C" void f_DllBattle_000A2660(Unk_PanelDC* panel) {
     {
         void* pane = f_DllBattle_00001020(panel->unk_DC, 0x12);
         Unk_String icon;
-        f_DllBattle_00001668(&icon, f_DllBattle_00000508(panel->unk_1C, panel->unk_2C), 2);
+        f_DllBattle_00001668(&icon, f_DllBattle_00000508(panel->unk_1C, panel->images[1]), 2);
         f_DllBattle_00064AAC(pane, 0, &icon);
     }
     f_DllBattle_000016B0(&panel->unk_4, panel->unk_DC, 0x12, panel->unk_D4->Get12() != 0);
@@ -195,7 +195,7 @@ extern "C" void f_DllBattle_000A42B8(Unk_PanelE0* panel) {
     {
         void* pane = f_DllBattle_00001020(panel->unk_E0, 0x10);
         Unk_String icon;
-        f_DllBattle_00001668(&icon, f_DllBattle_00000508(panel->unk_1C, panel->unk_2C), 2);
+        f_DllBattle_00001668(&icon, f_DllBattle_00000508(panel->unk_1C, panel->images[1]), 2);
         f_DllBattle_00064AAC(pane, 0, &icon);
     }
     f_DllBattle_000016B0(&panel->unk_4, panel->unk_E0, 0x10, panel->unk_D4->Get12() != 0);
@@ -220,7 +220,7 @@ extern "C" void f_DllBattle_000A4D14(Unk_PanelE0* panel) {
     {
         void* pane = f_DllBattle_00001020(panel->unk_E0, 0x18);
         Unk_String icon;
-        f_DllBattle_00001668(&icon, f_DllBattle_00000508(panel->unk_1C, panel->unk_2C), 2);
+        f_DllBattle_00001668(&icon, f_DllBattle_00000508(panel->unk_1C, panel->images[1]), 2);
         f_DllBattle_00064AAC(pane, 0, &icon);
     }
     f_DllBattle_000016B0(&panel->unk_4, panel->unk_E0, 0x18, panel->unk_D4->Get12() != 0);
