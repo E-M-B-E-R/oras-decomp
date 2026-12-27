@@ -142,7 +142,7 @@ u32 f_DllBattle_000729B4(Unk_Flow* flow, u32 weather, u32 turns);
 void f_DllBattle_00075C4C(Unk_Rules* rules, u32 effect, u32 pokemon);
 s32 f_DllBattle_00076090(Unk_Party* party, Unk_BattlePokemon* pokemon);
 void f_DllBattle_00076190(Unk_BattlePokemon* pokemon, u32 condition);
-u32 f_DllBattle_000761E4(Unk_Rules* rules, u32 effect, u32 time);
+u32 f_DllBattle_000761E4(Unk_Rules* rules, u32 effect, Unk_Condition time);
 void f_DllBattle_000763F4(Unk_BattlePokemon* pokemon, u32 form);
 void f_DllBattle_000768E8(void* rule, u8 position, u8* side, u8* index);
 Unk_BattlePokemon* f_DllBattle_00076BF0(Unk_Field* field, u32 place);
