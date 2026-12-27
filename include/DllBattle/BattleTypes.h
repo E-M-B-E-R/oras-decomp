@@ -38,7 +38,9 @@ struct Unk_EventFactor {
 struct Unk_FactorList {
     u8 unk_0;
     s8 unk_1;
-    u8 unk_2[0x52];
+    u8 unk_2[0x32];
+    u32 shown;  // how many of a list were shown (guess)
+    u8 unk_38[0x1C];
     void* random;
     u32 unk_58;
     void* items;
