@@ -24,7 +24,7 @@ What to do with one:
 Use it only where the sign is there. In one function it can be a coincidence; the number at `+0x38` shows it in 72.
 
 ## Battle event handlers
-89 matched (`src/DllBattle/unsorted/EventHandlers*.cpp`, types in `include/DllBattle/EventHandlers.h`). What made
+644 matched (`src/DllBattle/unsorted/EventHandlers*.cpp`, types in `include/DllBattle/EventHandlers.h`). What made
 them match:
 - A handler takes `(factor, flow, u8 pokemon, s32* work)`. With `u32 pokemon` the stores of it into a request come
   out in another order; `work` is compared as signed.
@@ -42,6 +42,13 @@ them match:
 - The order of a request's stores in the source shows in the bytes: try the permutations (a file can hold them all).
 - A condition in a `static` that ends `if (c) return true; return false;` gives other code than `return c;`
   (`0x000CE79C`).
+- **Families**: the same body with other constants is one `static` step with the constants as arguments
+  (`0x000AF244` and four more). A step used by a single function is only kept when it does a piece of its work.
+- `if (a && b) { return Call(); } return 0;` in a step puts the call at the end of the function, behind
+  `nop; nop; b` back (`0x000CC1D4`). The same three words end a `while ((x = Next()) != 0)` loop (`0x000B78E8`).
+- An item's parameter is read with the item in a `u16` first (`ItemParam`): the copy decides the argument order.
+- The handlers given to `0x0004EF08` have another signature, `(factor, flow, kind, event, u16 id, u8 pokemon)`, and return
+  a `bool`.
 - About half need `set=fpreg`.
 - Names of labels and types are guesses.
 

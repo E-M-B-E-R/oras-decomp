@@ -51,8 +51,6 @@ struct Unk_BattleStrings {
 
 extern "C" {
 u32 f_DllBattle_00000440(u16 move);
-u32 f_DllBattle_000004A0(u32 move, u32 value);
-u32 f_DllBattle_00000860(u32 move);
 u8 f_DllBattle_000009A8(u32 move, u32);
 void f_DllBattle_00001650(u32 move, void* text);
 void f_DllBattle_00001708(void*, u8 index);
