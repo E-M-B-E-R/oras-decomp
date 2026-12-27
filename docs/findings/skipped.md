@@ -2,15 +2,17 @@
 
 Atlas entries we tried, or looked at, and left unmatched, with the reason. They are kept here
 so `scripts/scan.py` leaves them out of new candidate lists (it reads the `Module:0xADDR`
-column). Remove a row once its function is matched or its entry is fixed in
+column; `Module:0xA..0xB` is a whole area, both ends included). Remove a row once its function is matched or its entry is fixed in
 `config/as-v1.4/functions.csv`.
 
-Reasons fall in two groups:
+Reasons fall in three groups:
 
 - **differs**: a real function whose code we could not reproduce after a few honest tries.
   Worth another look later, when more of its callers or class are known.
 - **not a function**: the Atlas entry is not one whole function (a fragment, a thunk, or an
   entry with a wrong size), so `tools/match.py check` cannot give MATCH for it as listed.
+
+- **not C++**: hand-written assembly. Do not draft it.
 
 The bounded harder-function pass, grouped experiments, and working techniques are in
 [tricks.md](tricks.md). Only exact, honest matches were removed below.
@@ -164,3 +166,6 @@ non-slot `store; b delete` for the same vtable, whose identity is ambiguous.
 | DllBattle:0x000D7C7C | differs | Copies one vector to +0x4 and +0x1C and another to +0x10, stores a word at +0x2C and clears +0x28 and the byte at +0x30. The game reads each vector with one vldmia and writes it with three vstr. A plain struct copies through core registers; a member-wise operator= that reads all three first gives vstmia stores and merges +0x28/+0x2C into one stm (14 words off). Eight forms tried, among them Set(), arrays and a base/derived pair. Likely the same unknown vector class as DllField:0x0007E1E0 and DllField:0x000C6298. |
 | DllBattle:0x00029A50 | differs | Sets the three floats at +0x40 to a scale (or 1 + (scale - 1) * 0.5 when the bool argument is set) and the byte at +0x4C to 1. Only the place of the `mov r2, #1` differs: the game loads it before the branch, ours just before the store. Seven forms tried (inline setters with and without the flag, the flag first, a vector constructor). tools/local/permute.py, 1000 tries: reordering the stores lowered the count by alignment only, not a real improvement. |
 | DllField:0x000408AC | differs | Sets the byte at +0x10 to 0x16, calls f_DllField_00090648 with the word at +0x36C0 of the owner's work area, and increments the word at +0xC while it stays non-negative. Only the prologue order differs: the game stores 0x16 before saving `this` in r4. Five forms tried (locals for the target and the owner, the store after the load, the increment rewritten). tools/local/permute.py, 1000 tries: no change. |
+| DllTitle:0x00000850..0x0000D463 | not C++ | The video decoder, hand-written: 27 entries. One block of eight in three copies (row width 1024, 256, 512) and three more. The large ones overwrite r4-r11 and save only r0 and lr, which no C++ source gives. |
+| code.bin:0x001AE490..0x001C15BB | not C++ | The video decoder's other part, hand-written: 847 entries, many of them pieces of one function. Registers are changed without being saved, as above. |
+| code.bin:0x00123890, code.bin:0x00183EF0, code.bin:0x001950E0, code.bin:0x001951C8, code.bin:0x00195570, code.bin:0x001957D4, code.bin:0x001A0000, code.bin:0x001A001C, code.bin:0x001C15BC, code.bin:0x0057959C | not C++ (by eye) | Ten small helpers: number routines, a long multiplication, stack and register switches. **Judged by reading only;** take one out again if it looks like C++ to you. |
