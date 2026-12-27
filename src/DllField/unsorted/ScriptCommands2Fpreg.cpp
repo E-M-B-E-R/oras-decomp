@@ -220,8 +220,8 @@ static inline bool GetRailPlace(Unk_Field* field, u16 id, Unk_RailPlace* out) {
 
 //! DllField:0x0004B8E4 f_DllField_0004B8E4 set=fpreg
 extern "C" s32 f_DllField_0004B8E4(Unk_Script* script, const s32* args) {
-    f_DllField_00001048()->m_work->unk_4C = false;
-    f_DllField_00001048()->m_work->unk_74 = false;
+    f_DllField_00001048()->m_work->unk_28.unk_24 = false;
+    f_DllField_00001048()->m_work->unk_50.unk_24 = false;
     s32 value = args[1];
     f_DllField_00001568(&f_DllField_000E5D98(f_DllField_00001048()->m_level->m_field)->unk_AA0->unk_1A4, value);
     return 0;

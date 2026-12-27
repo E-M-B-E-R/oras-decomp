@@ -27,7 +27,9 @@ struct Unk_EventCamera {
 };
 
 struct Unk_ScreenParts {
-    u8 pad_0[0x1A4];
+    u8 pad_0[0xE8];
+    u8 unk_E8;
+    u8 pad_E9[0xBB];
     Unk_EventCamera unk_1A4;
 };
 
@@ -53,14 +55,22 @@ struct Unk_MapHolder {
 };
 
 struct Unk_Field {
-    u8 pad_0[0x100];
+    u8 pad_0[0x60];
+    struct Unk_FieldParts* unk_60;
+    u8 pad_64[0x90];
+    struct Unk_ZoneReader* unk_F4;
+    u8 pad_F8[8];
     Unk_Screen* unk_100;
-    u8 pad_104[8];
+    void* unk_104;
+    u8 pad_108[4];
     Unk_MapHolder* unk_10C;
     u8 pad_110[0x60];
     void* unk_170;
-    u8 pad_174[0x28];
+    struct Unk_Walker* unk_174;
+    u8 pad_178[0x24];
     void* unk_19C;
+    u8 pad_1A0[0x34];
+    void* unk_1D4;
 };
 
 struct Unk_Entry {
@@ -97,13 +107,26 @@ struct Unk_Game {
     Unk_Place unk_120;
     u8 pad_128[0x64];
     Unk_Movie* unk_18C;
+    void* unk_190;
+    u8 pad_194[0x3C];
+    struct {
+        u8 pad_0[0xA];
+        u16 unk_A;
+        u16 unk_C;
+        u16 unk_E;
+        u16 unk_10;
+        u8 pad_12[6];
+        void* unk_18;
+    } unk_1D0;
 };
 
 struct Unk_Level {
     u8 pad_0[0x18];
     Unk_Processes* unk_18;
     Unk_Game* m_game;
-    u8 pad_20[0x20];
+    u8 pad_20[0xC];
+    struct Unk_Sky* unk_2C;
+    u8 pad_30[0x10];
     Unk_Powers* unk_40;
     u8 pad_44[4];
     Unk_Field* m_field;
@@ -112,6 +135,7 @@ struct Unk_Level {
 struct Unk_WindowPos {
     f32 unk_0;
     f32 unk_4;
+    f32 unk_8;
 };
 
 struct Unk_Message {
@@ -123,20 +147,26 @@ struct Unk_ScriptWindow {
     Unk_Message* m_message;
     u8 pad_4[0x14];
     Unk_WindowPos* unk_18;
+    Unk_ModelEvent* unk_1C;
+};
+
+struct Unk_CameraParam {
+    u8 unk_0;
+    f32 unk_4[8];
+    bool unk_24;
+    bool unk_25;
 };
 
 struct Unk_ScriptWork {
     Unk_WordSet* m_words;
-    u8 pad_4[0x1C];
+    u32 unk_4;
+    u32 unk_8;
+    u8 pad_C[0x14];
     long long m_start;
-    u8 pad_28[0x24];
-    bool unk_4C;
-    u8 pad_4D[0x27];
-    bool unk_74;
-    u8 pad_75[3];
+    Unk_CameraParam unk_28;
+    Unk_CameraParam unk_50;
     u8 unk_78[0x10];
     Unk_ScriptWindow unk_88;
-    Unk_ModelEvent* unk_A4;
 };
 
 struct Unk_Context {
@@ -145,6 +175,10 @@ struct Unk_Context {
     void* unk_10;
     u8 pad_14[8];
     Unk_ScriptWork* m_work;
+    u8 pad_20[0xC];
+    void* unk_2C;
+    u8 pad_30[0x60];
+    void* unk_90;
 };
 
 struct Unk_ScriptTrainer {
@@ -186,6 +220,8 @@ struct Unk_ZoneData {
 struct Unk_Player {
     u8 pad_0[0xC];
     Unk_Character* unk_C;
+    u8 pad_10[0x14];
+    u8 unk_24;
 };
 
 struct Unk_ScriptOwner {

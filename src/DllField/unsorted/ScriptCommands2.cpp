@@ -859,7 +859,7 @@ extern "C" s32 f_DllField_0005502C(Unk_Script* script, const s32* args) {
 //! DllField:0x00055244 f_DllField_00055244
 extern "C" s32 f_DllField_00055244(Unk_Script* script, const s32* args) {
     s32 value = args[1];
-    Unk_ModelEvent* event = f_DllField_00001048()->m_work->unk_A4;
+    Unk_ModelEvent* event = f_DllField_00001048()->m_work->unk_88.unk_1C;
     if (event == 0) {
         f_DllField_00000330(0, 0, 0);
     } else {
