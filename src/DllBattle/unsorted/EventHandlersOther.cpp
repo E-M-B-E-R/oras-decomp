@@ -166,8 +166,8 @@ extern "C" void f_DllBattle_000BA4B0(Unk_EventFactor* factor, Unk_Flow* flow, u8
 
 //! DllBattle:0x000BD220 f_DllBattle_000BD220
 extern "C" void f_DllBattle_000BD220(Unk_EventFactor* factor, Unk_Flow* flow, u8 pokemon, s32* work) {
-    u8 list;
-    if (f_DllBattle_0004F6B4(flow, pokemon, &list) != 0) {
+    Unk_Action action;
+    if (f_DllBattle_0004F6B4(flow, pokemon, &action) != 0) {
         u8 target = f_DllBattle_00071668(6);
         if (f_DllBattle_000504E4(target, pokemon) == 0) {
             f_DllBattle_00079690(flow, target);

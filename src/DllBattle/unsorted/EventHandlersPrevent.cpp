@@ -199,15 +199,15 @@ extern "C" void f_DllBattle_000BDF0C(Unk_EventFactor* factor, Unk_Flow* flow, u8
 extern "C" void f_DllBattle_000BE9DC(Unk_EventFactor* factor, Unk_Flow* flow, u8 pokemon, s32* work) {
     if (f_DllBattle_00071668(3) == pokemon) {
         u8 target = f_DllBattle_00071668(4);
-        u8 list[4];
+        Unk_Action action;
         if (f_DllBattle_00050754(f_DllBattle_00058C4C(flow, target), 3) == 0 &&
-            f_DllBattle_0004F6B4(flow, target, list) != 0) {
-            u16 move = f_DllBattle_0004F578(list);
+            f_DllBattle_0004F6B4(flow, target, &action) != 0) {
+            u16 move = f_DllBattle_0004F578(&action);
             if (move != 0 && f_DllBattle_00000438(move) != 0) {
                 return;
             }
         }
-        u16 move = f_DllBattle_0004F578(list);
+        u16 move = f_DllBattle_0004F578(&action);
         if (move != 0 && f_DllBattle_00000438(move) != 0) {
             return;
         }

@@ -1,23 +1,13 @@
-#include "DllBattle/EventHandlers.h"
+#include "DllBattle/BattleFlow.h"
 
 // Battle event handlers that look something up: a rule in a table, a move among the pokemon's own.
 // The helpers are plain static functions: with `inline` the compiler expands them in another way, and the
 // arguments are not kept as in the game.
 
-struct Unk_Rule {
-    u32 unk_0;
-    u32 unk_4;
-    u32 unk_8;
-    u32 unk_C;  // what the factor does
-};
-
-// one row for each of the first two effects, by the factor's number
-extern "C" const Unk_Rule data_DllBattle_00011C34[][17];
-
 static u8 Kind(u8 pokemon, u8 type) {
     u8 kind;
     if (type < 17 && pokemon < 2) {
-        kind = data_DllBattle_00011C34[pokemon][type].unk_C;
+        kind = data_DllBattle_00011C34[pokemon][type].count;
     } else {
         f_DllBattle_000003A8(0, 0, 0);
         kind = 0;
