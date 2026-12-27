@@ -1,8 +1,10 @@
 #include "types.h"
 
-// A virtual method that overrides a slot of a second base. Its second copy, DllGift:0x00009754, is not
-// matched yet: two registers are swapped there.
-// netapp::gift::WonderGiftProc is the game's name; every other name and the fields are guesses.
+// A virtual method that overrides a slot of a second base. The compiler writes it twice: the second function
+// first moves `this` back by 40 bytes. netapp::gift::WonderGiftProc is the game's name; every other name and
+// the fields are guesses.
+// fpreg (docs/decisions/0010): the default set was tried with the same source and the second function
+// differs; both match with this one.
 
 extern "C" {
 u32 f_DllGift_000001B0();
@@ -44,7 +46,8 @@ public:
     u8 unk_198;
 };
 
-//! DllGift:0x00002BF0 _ZN6netapp4gift14WonderGiftProc8Handle11Ejj
+//! DllGift:0x00002BF0 _ZN6netapp4gift14WonderGiftProc8Handle11Ejj set=fpreg
+//! DllGift:0x00009754 _ZThn40_N6netapp4gift14WonderGiftProc8Handle11Ejj set=fpreg
 void WonderGiftProc::Handle11(u32, u32 a2) {
     if (f_DllGift_00000388(f_DllGift_000001B0(), a2) == 0) {
         f_DllGift_00000390(f_DllGift_000001B0(), a2);

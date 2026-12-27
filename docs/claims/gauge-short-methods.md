@@ -9,7 +9,7 @@ next: the longer functions of DllNuts, smallest first; later the title screen's 
 # Short virtual methods
 
 The commands of DllSequence share one description, `include/DllSequence/Command.h` (mine). Not
-touched: `tools/`, `scripts/`, `config/as-v1.4/symbols.txt`, DllField, DllBattle.
+touched: `tools/`, `scripts/`, `config/as-v1.4/symbols.txt`, DllBattle.
 
 Open in DllSequence, tried on 24 Dec with both flag sets:
 
@@ -61,12 +61,17 @@ Open in DllBattleMatch, tried on 24 Dec with both flag sets:
 - `0xEB04` (one comparison the other way round), `0x1A894` (the first copy matches).
 - `0x1915C`: every instruction is the same, the 64-bit shift it calls has no name yet.
 
-DllNuts, 24 December: 26 functions, and the rules in `docs/findings/berry-picker.md`.
+DllNuts, 24 and 25 December: 38 functions, and the rules in `docs/findings/berry-picker.md`.
 
 - Close, all with `set=fpreg` (words off): `0x3DF0` (2) and `0x4F04` (9), which are registers only, and `0x2554` (11: also
   the order of three constants).
 - Also close: `0x5ADC` (2, like `0x3DF0`), `0x7010` (6), `0x48BC` (7, both sets), `0x54A0` (7: ours compares two floats as
   integers). Further off: `0x6EEC` (21), `0x4DA0` (25), `0x11C0` (27), `0x244C` (51), `0x3CC4` (66).
+- `0x3EA0` (9): the game stores the last two arguments of one drawing call after the others, ours before them.
+- `0x17F8` (10, `set=fpreg`): the game keeps the heap and its neighbour in a register pair, ours loads them one by one.
+- `0x2348` and `0x3A68` were inside the entries before them (split on 25 December, owner-approved). `0x3A68` is not tried.
+- `0x27B4` and `0x5BC0` (the set-up of the berries and the bubbles) call import `0x338`, which has no name yet.
+- Left to the bounty hunters until 28 December: `0x80EC`.
 - Not tried: `0x7BEC`, the constructor of `Process`: the base constructor it calls (import `0x6F8`) has no name.
 
 Open in DllTitle, 24 December (words off, best set). The game's own code is the title screen
@@ -81,3 +86,8 @@ nearly all the rest is the bought-in movie player.
 - Movie scene: `0x15F3C`, `0x15FC4` (5: a comparison and two loads the other way round), `0x17278` (8).
 - Player, small: `0xE7D8`, `0xE838` (4: a copy through a float register), `0xD610` (7), `0x1B928` (2),
   `0x18BBC` (6), `0x18CC8` (8), `0x18F38` (21). `0x18E74`, the same kind of maker, matches.
+
+Matches found in the attempts store that were not in the ledger, 27 December: 20 of 33 recorded. Not recorded, with reasons
+in [function-ends.md](../findings/function-ends.md) and [inlined-calls.md](../findings/inlined-calls.md): `0x001143E8`,
+`0x00170A28`, `0x003FE2FC`, `0x0046FDF8`, `DllBattleMatch:0x00019DB4` and six second copies whose main method differs.
+`DllBattle:0x0007EBD4` matches but lies outside this claim. `0x002969BC` matches only with a block of its own around one call (10 words without it), which has no other reason.

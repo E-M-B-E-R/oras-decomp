@@ -1,8 +1,10 @@
 #include "types.h"
 
-// A virtual method that overrides a slot of a second base. Its second copy, 0x004EEBEC, is not
-// matched yet: the two parameters swap registers there.
-// JobSimpleHttpClient is the game's name; every other name and the fields are guesses.
+// A virtual method that overrides a slot of a second base. The compiler writes it twice: the second function
+// first moves `this` back by 104 bytes. JobSimpleHttpClient is the game's name; every other name and the
+// fields are guesses.
+// fpreg (docs/decisions/0010): the default set was tried with the same source and the second function
+// differs; both match with this one.
 
 extern "C" {
 class Unk_Core;
@@ -80,7 +82,8 @@ public:
     u32 unk_E8;
 };
 
-//! 0x0026A758 _ZN2nn3nex19JobSimpleHttpClient7Handle5Ejj
+//! 0x0026A758 _ZN2nn3nex19JobSimpleHttpClient7Handle5Ejj set=fpreg
+//! 0x004EEBEC _ZThn104_N2nn3nex19JobSimpleHttpClient7Handle5Ejj set=fpreg
 bool JobSimpleHttpClient::Handle5(u32 a1, u32 a2) {
     if (!sub_0017F058()->IsActive(unk_6C)) {
         Fail(0x80010004);
