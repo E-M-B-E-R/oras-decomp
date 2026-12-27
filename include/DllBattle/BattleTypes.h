@@ -200,12 +200,19 @@ struct Unk_Field {
 };
 
 // the weather and the effects on the whole field
+struct Unk_EventFactor;
+
 struct Unk_Rules {
     u8 unk_0;
     u8 weather;
     u8 unk_2[2];
     u32 turns;
-    u8 unk_8[0x26C];
+    u8 unk_8[4];
+    Unk_EventFactor* factors[11];
+    Unk_Condition times[11];
+    u32 effectTurns[11];
+    u32 pokemon[11][10];
+    u32 counts[11];
     u32 effects[11];
 
     u32 Has(u32 effect) {

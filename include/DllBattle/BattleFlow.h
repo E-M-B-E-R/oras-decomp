@@ -17,6 +17,12 @@ struct Unk_RequestHead {
     u32 rest : 7;
 };
 
+struct Unk_Bytes {
+    u32 top;
+    u32 unk_4;
+    u8 data[0x1770];
+};
+
 // a pokemon and the move it used
 struct Unk_Cause {
     Unk_BattlePokemon* pokemon;
@@ -71,7 +77,7 @@ void f_DllBattle_000653C0(Unk_Flow* flow, const u16* move, Unk_BattlePokemon* us
 u32 f_DllBattle_000654BC(u32 first, u32 second);
 u32 f_DllBattle_00067090(Unk_Flow* flow, Unk_BattlePokemon* user, u32 count, const u8* kinds, Unk_BattlePokemon** list,
                          u32 a);
-void f_DllBattle_000677E0(void* queue, u32 value);
+void f_DllBattle_000677E0(Unk_Bytes* queue, u16 value);
 u32 f_DllBattle_0006783C(Unk_BattlePokemon* pokemon, u32 kind);
 u32 f_DllBattle_00067FC0(Unk_Flow* flow, Unk_BattlePokemon* target, Unk_BattlePokemon* user, u32 condition,
                          Unk_Condition time, u32 a, u32 b);
