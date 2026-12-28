@@ -19,6 +19,14 @@ static void SetBit(u8* bits, u32 at) {
     bits[byte] |= 1 << bit;
 }
 
+//! DllBattle:0x0000C954 f_DllBattle_0000C954 set=fpreg
+extern "C" bool f_DllBattle_0000C954(Unk_Commander* me, u32* step, const u32* args) {
+    Unk_BattlePokemon* pokemon = Get(me->field, args[0]);
+    u8 at = args[1];
+    SetBit(pokemon->flags169, at);
+    return true;
+}
+
 //! DllBattle:0x0000C9D4 f_DllBattle_0000C9D4
 extern "C" bool f_DllBattle_0000C9D4(Unk_Commander* me, u32* step, const u32* args) {
     Unk_BattlePokemon* pokemon = Get(me->field, args[0]);

@@ -114,6 +114,17 @@ static bool Fits(Unk_Side* me, u32 place, u32 kind) {
     return true;
 }
 
+//! DllBattle:0x0005BA64 f_DllBattle_0005BA64 set=fpreg
+extern "C" u32 f_DllBattle_0005BA64(Unk_Side* me, u32 kind) {
+    u32 count = 0;
+    for (s32 i = 0; i < 6; i++) {
+        if (me->places[i] != 0xFF && Fits(me, me->places[i], kind)) {
+            count++;
+        }
+    }
+    return count;
+}
+
 //! DllBattle:0x0007466C f_DllBattle_0007466C set=fpreg
 extern "C" u32 f_DllBattle_0007466C(Unk_Side* me, s32 side, s32 want, u32 kind) {
     u32 out = 0;
