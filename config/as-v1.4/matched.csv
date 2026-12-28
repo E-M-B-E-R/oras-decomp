@@ -5370,6 +5370,7 @@ DllField:0x00020F0C,f_DllField_00020F0C,src/DllField/unsorted/f_DllField_00020F0
 DllField:0x00021050,f_DllField_00021050,src/DllField/field/EventDebonScope/f_DllField_00021050.cpp,7d643a7d67c847f2
 DllField:0x00021060,f_DllField_00021060,src/DllField/generated/tiny_000.cpp,367becb700d3bfaa
 DllField:0x00021AE4,f_DllField_00021AE4,src/DllField/generated/tiny_000.cpp,1680743b2f9c368b
+DllField:0x000245F8,f_DllField_000245F8,src/DllField/unsorted/f_DllField_000245F8.cpp,d887720fd4e7a6ef
 DllField:0x00024AA8,f_DllField_00024AA8,src/DllField/unsorted/FieldWallsAhead.cpp,5610f90a3119d15e
 DllField:0x00026548,f_DllField_00026548,src/DllField/field/EventEntranceOutPerformance.cpp,ef875ef95e4877b3
 DllField:0x000265C0,f_DllField_000265C0,src/DllField/field/EventEntranceOutPerformance.cpp,f14521008eb87cf7
@@ -5712,6 +5713,7 @@ DllField:0x0003A238,f_DllField_0003A238,src/DllField/generated/tiny_000.cpp,66c0
 DllField:0x0003A23C,_ZN14Unk_BufferStep13Step_0003A23CEv,src/DllField/unsorted/BufferSteps.cpp,5465f858c2c14e60
 DllField:0x0003A278,f_DllField_0003A278,src/DllField/generated/twins_112.cpp,16f00ee7b8ea21ea
 DllField:0x0003A28C,f_DllField_0003A28C,src/DllField/unsorted/f_DllField_0003A28C.cpp,297a0f48aac6ddff
+DllField:0x0003A2E0,f_DllField_0003A2E0,src/DllField/unsorted/f_DllField_0003A2E0.cpp,0e160248e723b750
 DllField:0x0003AC54,f_DllField_0003AC54,src/DllField/generated/tiny_000.cpp,17717bc861b701b0
 DllField:0x0003AC58,f_DllField_0003AC58,src/DllField/generated/tiny_000.cpp,1392f2c26ef400fa
 DllField:0x0003AC5C,f_DllField_0003AC5C,src/DllField/generated/tiny_000.cpp,d3a412e4b75e54f7
@@ -11928,6 +11930,7 @@ DllSangoZukan:0x00018464,f_DllSangoZukan_00018464,src/DllSangoZukan/unsorted/Pok
 DllSangoZukan:0x00018E38,f_DllSangoZukan_00018E38,src/DllSangoZukan/generated/tiny_000.cpp,b7e0fe77457cef1d
 DllSangoZukan:0x00018F08,f_DllSangoZukan_00018F08,src/DllSangoZukan/unsorted/PokedexParts.cpp,6484416d4df8bb5c
 DllSangoZukan:0x000197A0,f_DllSangoZukan_000197A0,src/DllSangoZukan/unsorted/PokedexParts.cpp,db354e44a6f35bee
+DllSangoZukan:0x000197CC,f_DllSangoZukan_000197CC,src/DllSangoZukan/unsorted/f_DllSangoZukan_000197CC.cpp,0102450d6d87546a
 DllSangoZukan:0x0001A040,f_DllSangoZukan_0001A040,src/DllSangoZukan/unsorted/f_DllSangoZukan_0001A040.cpp,4bed74dcf9c02802
 DllSangoZukan:0x0001A320,f_DllSangoZukan_0001A320,src/DllSangoZukan/unsorted/f_DllSangoZukan_0001A320.cpp,2ddf9b0f535362ef
 DllSangoZukan:0x0001AED0,f_DllSangoZukan_0001AED0,src/DllSangoZukan/unsorted/f_DllSangoZukan_0001AED0.cpp,62299153fe501d62
@@ -16699,6 +16702,7 @@ code.bin:0x002546D4,sub_002546D4,src/main/nn/nex/DataStorePostHttpEventListener/
 code.bin:0x0025FB50,sub_0025FB50,src/main/nn/nex/MD5ChecksumWithKey/sub_0025FB50.cpp,bd397c79169efd4c
 0x0025FC00,sub_0025FC00,src/main/unsorted/sub_0025FC00.cpp,f7e2ac8eba1d847f
 0x0025FC90,_ZN2nn3nex18MD5ChecksumWithKeyD1Ev,src/main/nn/nex/MD5ChecksumWithKey.cpp,d73ddeb1abe33813
+0x00261DD4,sub_00261DD4,src/main/unsorted/sub_00261DD4.cpp,9baec537bbac4dfa
 0x00263A18,sub_00263A18,src/main/unsorted/sub_00263A18.cpp,ff99123a9369f97c
 0x00264060,sub_00264060,src/main/nn/nex/NATTraversalEngine/sub_00264060.cpp,de523e31b5833c48
 0x0026423C,sub_0026423C,src/main/generated/tiny_001.cpp,7710f59df310c3eb
@@ -20507,6 +20511,7 @@ code.bin:0x004107F0,sub_004107F0,src/main/unsorted/sub_004107F0.cpp,a1756e21e50d
 0x00412B28,sub_00412B28,src/main/generated/tiny_003.cpp,7eeffcac0e7eb22e
 0x00413660,sub_00413660,src/main/unsorted/sub_00413660.cpp,4da0cbe93d28a6c4
 0x00413710,sub_00413710,src/main/unsorted/sub_00413710.cpp,98784e4774c5f7a8
+0x004140C4,sub_004140C4,src/main/unsorted/sub_004140C4.cpp,2337c8f37044c69e
 0x004147F0,sub_004147F0,src/main/unsorted/sub_004147F0.cpp,ad2cb378bb93e14e
 0x00414990,sub_00414990,src/main/unsorted/sub_00414990.cpp,4b0bd994b7382304
 0x00414EE0,sub_00414EE0,src/main/unsorted/sub_00414EE0.cpp,a2599455735bd253
