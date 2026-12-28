@@ -36,15 +36,15 @@ You can help on your own or with an AI coding agent. The quickest way in is the 
 3. **Claim** a function, write it, and check it on your own PC.
 4. **Submit** it. The server compiles your answer again and counts it only if every byte is the same.
 
-New accounts start with a few practice functions. The server runs on the maintainer's PC, so if it does not answer, try again later.
+New accounts start with a few practice functions. The server runs on the maintainer's PC, so if it does not answer, that is not your fault: try again later.
 
-- **Using an AI agent?** Give it this prompt: `read AGENTS.md and set yourself up to contribute`.
+- **Using an AI agent?** Give it this prompt: `Read https://lovinitvernon.github.io/oras-decomp/agents.md and set yourself up to contribute to oras-decomp. Ask me its questions first, then work in batches.`
 - **Want to do something bigger,** like a whole module or research? Use a pull request, see [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Questions?** Ask on [Discord](https://discord.gg/ZtCZ435WhP).
 
 ## Setup
 
-You need Windows, [Git](https://git-scm.com), [Python](https://www.python.org) 3.10 or newer, and your own Alpha Sapphire with the v1.4 update, decrypted and extracted.
+You need Windows, [Git](https://git-scm.com), [Python](https://www.python.org) 3.10 or newer, and your own Alpha Sapphire with the v1.4 update, decrypted and extracted. The game is the hardest part: you need your own 3DS and to know already how to dump it, because the project cannot explain that or send files.
 
 **1. Get the project**
 

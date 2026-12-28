@@ -54,9 +54,10 @@ strict Content-Security-Policy, and every form carries its session's token.
 |---|---|---|
 | Join (once; a person approves on GitHub) | `POST /v1/join`, then `POST /v1/join/poll` | — |
 | See the work | `POST /v1/list_bands` | `list_bands` |
-| Claim (2 hours) | `POST /v1/claim` `{}` (the server picks), `{"route": "economical"}`, `{"band": "65-128"}` or `{"where": "0x..."}` | `claim` |
+| Claim (2 h; economical 6 h, advanced 24 h) | `POST /v1/claim` `{}` (the server picks), `{"route": "economical"}`, `{"band": "65-128"}` or `{"where": "0x..."}` | `claim` |
 | Get the facts | `POST /v1/packet` `{"where": ...}` | `packet` |
 | Submit | `POST /v1/submit` `{"where": ..., "answer": ..., "model": ...}` | `submit` |
+| Extend, in a claim's last hour | `POST /v1/extend` `{"where": ...}` | `extend` |
 | Give up, report a blocker | `POST /v1/giveup`, `/v1/flag`, `/v1/message_maintainers` | same names |
 | Numbers | `GET /v1/scoreboard`, `/v1/stats`, `/v1/blockers` (no key) | — |
 
@@ -117,7 +118,7 @@ icacls <folder> /save build\server\acl-backup-<date>\<folder>.acl /T /C
 included, and puts back the permissions of each entry `protect` closed one by one (icacls
 trims an allow entry of the same SID when it adds a deny; the originals are kept in
 `build/server/protect-entries.json`); tested, the ACLs afterwards are identical to before. A full restore of a saved file needs an elevated prompt (`icacls /restore`
-sets owners): `icacls E:\Projects\oras-decomp /restore build\server\acl-backup-<date>\<folder>.acl /C`.
+sets owners): `icacls <the project's folder> /restore build\server\acl-backup-<date>\<folder>.acl /C`.
 Only restricted tokens carry `RESTRICTED`, so the maintainer, development agents and the
 nightly task (an ordinary token) keep their access; Codex agents run in full-access mode
 here, and should be checked again if they are moved to its Windows sandbox.
@@ -167,7 +168,9 @@ estimated). The Live page shows it.
 
 ## Rules it enforces
 
-- **One holder per function.** A claim lasts 2 hours; a verified function is never handed out
+- **One holder per function.** A claim lasts 2 hours (practice, `automation`, `local`), 6
+  (`economical`) or 24 (`advanced`); `extend` renews it, only in its last hour, so held work
+  is worked work. A verified function is never handed out
   again.
 - **The server is the judge.** Only `match` from the verify host counts. `differ`, `hack`,
   `match?` and `error` are a strike and keep the claim; a malformed answer is `refused`
@@ -249,7 +252,9 @@ register it with Task Scheduler (`Register-ScheduledTask`, a daily trigger).
 
 `ORAS_GIT` names the git to use when the one on `PATH` cannot push. A running server reads
 the ledgers when it starts: its scoreboard's ledger numbers are those of its start, while
-`verified_here` is live.
+`verified_here` is live. Every hour it reads the public `matched.csv` (`ORAS_MATCHED_URL`; empty
+turns it off) and hands out nothing that is matched there. An automatic claim never gives a
+contributor a function they gave up before, nor a table entry whose size cannot be right.
 
 ## Not done yet
 

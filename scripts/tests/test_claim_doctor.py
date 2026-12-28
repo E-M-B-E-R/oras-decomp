@@ -98,6 +98,80 @@ class ClaimTests(unittest.TestCase):
             claim.answer_of(self.dir / "mine.cpp", "//! 0x1 s\n```\n")
 
 
+    def test_a_server_that_is_down_is_not_a_refusal(self):
+        import urllib.error
+        def opener(req, timeout=None):
+            raise urllib.error.HTTPError(req.full_url, 502, "Bad Gateway", {}, io.BytesIO(b""))
+        with self.assertRaises(SystemExit) as e:
+            claim.Client("https://claims.example", self.dir, opener).call("/v1/bands", auth=False)
+        self.assertIn("not your fault", str(e.exception))
+        self.assertNotIn("refused", str(e.exception))
+
+    def batch(self, replies, **report):
+        files = []
+        for i in (1, 2, 3):
+            f = self.dir / f"{i}.cpp"
+            f.write_text(f"//! DllX:0x{i:08X} s{i}\nint x;\n")
+            files.append(str(f))
+        def opener(req, timeout=None):
+            self.sent.append(json.loads(req.data))
+            return Reply(json.dumps(replies.pop(0)).encode())
+        c = claim.Client("http://127.0.0.1:8780", self.dir / "state", opener)
+        c.keep("oras_k")
+        a = dict(source=files, model="m", minutes=None, checks=None, tokens_in=None, tokens_out=None)
+        out = []
+        bad = lambda path, *_: "here it is DIFFER" if path.endswith("2.cpp") else None
+        return c, claim.submit_all(c, claim.argparse.Namespace(**{**a, **report}), bad, out=out.append), out
+
+    def test_one_bad_file_does_not_hold_up_a_batch(self):
+        c, code, out = self.batch([{"status": "match"}, {"status": "match", "promoted_to": 1}])
+        self.assertEqual([d["where"] for d in self.sent], ["DllX:0x00000001", "DllX:0x00000003"])
+        self.assertEqual((code, out[-1]), (1, "2 of 3 verified"))
+        self.assertIn("promoted to tier 1", out[-2])
+        self.assertEqual([(r["where"], r["result"], r["model"]) for r in claim.read_log(c.state)],
+                         [("DllX:0x00000001", "match", "m"), ("DllX:0x00000003", "match", "m")])
+
+    def test_a_report_belongs_to_one_function(self):
+        with self.assertRaises(SystemExit):
+            self.batch([], minutes=3)
+        self.assertEqual(self.sent, [])
+
+    def test_a_background_run_stops_at_its_limits(self):
+        from datetime import datetime
+        at = lambda h: datetime(2026, 12, 27, h)
+        auto = {"batch": 5, "per_day": 10, "stop_at_usage": 50, "hours": [22, 8]}
+        self.assertIn("no limits", claim.why_stop(None, 0, None, at(23)))
+        self.assertIsNone(claim.why_stop(auto, 9, 49, at(23)))
+        self.assertIsNone(claim.why_stop(auto, 9, 49, at(3)))
+        self.assertIn("hours", claim.why_stop(auto, 9, 49, at(8)))
+        self.assertIn("tomorrow", claim.why_stop(auto, 10, 49, at(23)))
+        self.assertIn("usage is 50 %", claim.why_stop(auto, 0, 50, at(23)))
+        self.assertIn("never guess", claim.why_stop(auto, 0, None, at(23)))
+
+    def test_the_next_batch_finishes_what_is_held_and_keeps_to_the_day(self):
+        from datetime import datetime
+        state, asked = self.dir / "s", []
+        held = [{"where": "0x1", "minutes_left": 9}]
+        def opener(req, timeout=None):
+            asked.append((req.full_url.rsplit("/", 1)[1], json.loads(req.data)))
+            return Reply(json.dumps({"claims": held} if "whoami" in req.full_url else
+                                    {"claimed": [{"where": "0x2", "size": 8, "band": "practice"}], "minutes": 120}).encode())
+        c = claim.Client("http://127.0.0.1:8780", state, opener)
+        c.keep("oras_k")
+        (state / "auto.json").write_text('{"batch": 5, "per_day": 7}')
+        now, out = datetime(2026, 12, 27, 12).astimezone(), []
+        self.assertEqual(claim.next_batch(c, None, now, out.append), 0)
+        self.assertEqual([n for n, _ in asked], ["whoami"])                 # nothing new while one is held
+        held.clear()
+        for i in range(4):
+            claim.write_log(state, "submit", f"0x{i}", "match", "m", now)
+        claim.next_batch(c, None, now, out.append)
+        self.assertEqual(asked[-1], ("claim", {"count": 3}))                # 7 a day, 4 done
+        for i in range(4, 7):
+            claim.write_log(state, "submit", f"0x{i}", "match", "m", now)
+        self.assertEqual(claim.next_batch(c, None, now, out.append), 3)
+
+
 class DoctorTests(unittest.TestCase):
     def test_a_copy_is_checked_by_hash_and_says_what_is_wrong(self):
         with tempfile.TemporaryDirectory() as tmp:

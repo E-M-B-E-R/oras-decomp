@@ -35,7 +35,8 @@ WHERE = {"type": "string", "description": "a function: 0x003A2E2C (code.bin) or 
 TOOLS = {   # name: (what it does, properties, required)
     "whoami": ("Your tier, limits, counts and the claims you hold.", {}, []),
     "list_bands": ("The open functions by size band, how many are free, and which bands your tier may claim.", {}, []),
-    "claim": ("Lease functions for two hours. With no arguments the server picks the best open one for you "
+    "claim": ("Lease functions: 2 hours for practice, local and automation work, 6 for economical, 24 for "
+              "advanced (each claimed item says its `minutes`). With no arguments the server picks the best open one for you "
               "(matched leads first: the same code, the same virtual slot, the class's matches); `route` "
               "(automation, local, economical, advanced: what kind of solver you are) and `band` (from list_bands) "
               "narrow its choice, `count` takes several, `where` names one. Claim before you work and give up what "
@@ -53,6 +54,8 @@ TOOLS = {   # name: (what it does, properties, required)
                 "seconds": {"type": "integer", "minimum": 0, "description": "your working time on it, if you know"},
                 "compile_attempts": {"type": "integer", "minimum": 0, "description": "local checks you ran before this"}},
                ["where", "answer"]),
+    "extend": ("Renew a claim you hold to its full length again, counted from now. Allowed only in its last "
+               "hour, so claims stay on work someone is doing.", {"where": WHERE}, ["where"]),
     "giveup": ("Release a claim. It never counts against you; `reason` helps the next one.",
                {"where": WHERE, "reason": {"type": "string"}}, ["where"]),
     "flag": ("Say what blocks a function for everyone: a missing header field, a wrong boundary, a suspected "

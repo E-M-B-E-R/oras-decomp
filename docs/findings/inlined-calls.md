@@ -206,3 +206,15 @@ Found with functions that make an object or a piece of work; each settled a matc
 - `0x000AC00C` and `0x000D2354`: drafted, right in the calls and conditions, about 50 lines of an aligned diff left.
   The first calls two more left-out functions (a byte store at `+0x1B`, a signed byte read at `+0x24`).
 - `0x00093038` held a second function, `0x000931B0`, now a start of its own and matched.
+
+## In DllField
+
+- `mov r0, rX; ldr r0, [r0, #n]`, or `ldr r0, [r0, #n]; mov rY, r0`, where the compiler alone
+  would write one `ldr`, is the sign of a getter the linker put in place.
+- Four of these getters are still functions of their own and are called by address, with no
+  extra source: `+0x100` is 0xE5D98, `+0x164` is 0xE5DC8, `+0x14C` is 0xE5E14, `+0x160` is 0xE5E48.
+- Getters with no copy left go in `src/DllField/inlined/` (`SceneParts.cpp`, `HeldParts.cpp`).
+- `mov r0, #0; movs r1, r0` (0x51808) is a call to a function that only returns 0, replaced the
+  same way.
+- Evidence: 0x51808, 0x5B0C4, 0x2FFF8, 0x30584, 0x6D34C and 0xB497C match with the calls written
+  out. About 25 open functions of DllField show the sign.
