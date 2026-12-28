@@ -31,6 +31,7 @@ DllBag:0x000057B4,f_DllBag_000057B4,src/DllBag/unsorted/f_DllBag_000057B4.cpp,80
 DllBag:0x0000618C,f_DllBag_0000618C,src/DllBag/unsorted/f_DllBag_0000618C.cpp,88a7e266a474ef53
 DllBag:0x0000638C,f_DllBag_0000638C,src/DllBag/generated/tiny_000.cpp,9b4afbaa36887862
 DllBag:0x000066EC,f_DllBag_000066EC,src/DllBag/unsorted/SwitchForms.cpp,2e5b3ca7d02208da
+DllBag:0x00006C1C,f_DllBag_00006C1C,src/DllBag/unsorted/f_DllBag_00006C1C.cpp,700e96ce2a500b17
 DllBag:0x00006F18,f_DllBag_00006F18,src/DllBag/unsorted/f_DllBag_00006F18.cpp,0dc168934cb0134c
 DllBag:0x00006F58,f_DllBag_00006F58,src/DllBag/unsorted/f_DllBag_00006F58.cpp,89b4357aef15b0dc
 DllBag:0x000072A8,f_DllBag_000072A8,src/DllBag/unsorted/f_DllBag_000072A8.cpp,3751570a79b42d65
@@ -7018,6 +7019,7 @@ DllField:0x0006E8A8,f_DllField_0006E8A8,src/DllField/unsorted/FieldBoardSteps.cp
 DllField:0x0006E9B8,f_DllField_0006E9B8,src/DllField/unsorted/FieldPartSwitches.cpp,3a3f3b9a11fae407
 DllField:0x0006EA5C,f_DllField_0006EA5C,src/DllField/unsorted/FieldShortPages.cpp,8a2de086264172c8
 DllField:0x0006EAB8,f_DllField_0006EAB8,src/DllField/unsorted/FieldAskPages.cpp,f35717a5ed00699b
+DllField:0x0006EF10,f_DllField_0006EF10,src/DllField/unsorted/f_DllField_0006EF10.cpp,f1c99084a2d71d5e
 DllField:0x0006F208,f_DllField_0006F208,src/DllField/unsorted/ScriptCommands9.cpp,97233c249494c5e5
 DllField:0x0006F284,f_DllField_0006F284,src/DllField/unsorted/FieldOpenPages.cpp,09a7e15dc447a62e
 DllField:0x0006F3E4,f_DllField_0006F3E4,src/DllField/unsorted/FieldNameStart.cpp,01e3b3fab5db19de
@@ -7467,6 +7469,7 @@ DllField:0x000A9100,f_DllField_000A9100,src/DllField/unsorted/FieldSmallParts.cp
 DllField:0x000A94C4,f_DllField_000A94C4,src/DllField/generated/tiny_001.cpp,51faa65aa7b248e0
 DllField:0x000A97A0,f_DllField_000A97A0,src/DllField/field/subscreen/pmn/PMN_TvNavi/f_DllField_000A97A0.cpp,e658a9c284566509
 DllField:0x000AA9E8,f_DllField_000AA9E8,src/DllField/unsorted/FieldPaneKind.cpp,d39e1f71bfb2e82a
+DllField:0x000AB154,f_DllField_000AB154,src/DllField/unsorted/f_DllField_000AB154.cpp,2d1be469643eedcf
 DllField:0x000AB5AC,f_DllField_000AB5AC,src/DllField/unsorted/FieldCloseParts.cpp,0778e19b761e0d90
 DllField:0x000AC294,f_DllField_000AC294,src/DllField/unsorted/FieldPageCovers.cpp,48f6dab1dc489654
 DllField:0x000AC3F8,f_DllField_000AC3F8,src/DllField/generated/tiny_001.cpp,37565401cdfd1cbf
@@ -10453,6 +10456,7 @@ DllKawaigariArrange:0x00000964,f_DllKawaigariArrange_00000964,src/DllKawaigariAr
 DllKawaigariArrange:0x00001708,f_DllKawaigariArrange_00001708,src/DllKawaigariArrange/unsorted/f_DllKawaigariArrange_00001708.cpp,feed19645aaa9356
 DllKawaigariArrange:0x00001D4C,f_DllKawaigariArrange_00001D4C,src/DllKawaigariArrange/unsorted/f_DllKawaigariArrange_00001D4C.cpp,254fbd92c4fe629b
 DllKawaigariArrange:0x00005060,f_DllKawaigariArrange_00005060,src/DllKawaigariArrange/generated/tiny_000.cpp,93c23ede432f3014
+DllKawaigariArrange:0x00005618,f_DllKawaigariArrange_00005618,src/DllKawaigariArrange/unsorted/f_DllKawaigariArrange_00005618.cpp,f2b95e5dcadd1af0
 DllKawaigariArrange:0x00007504,f_DllKawaigariArrange_00007504,src/DllKawaigariArrange/unsorted/SwitchCases.cpp,48c691a1eec14f55
 DllKawaigariArrange:0x000076DC,f_DllKawaigariArrange_000076DC,src/DllKawaigariArrange/unsorted/f_DllKawaigariArrange_000076DC.cpp,30df9fbd0776d036
 DllKawaigariArrange:0x0000774C,f_DllKawaigariArrange_0000774C,src/DllKawaigariArrange/app/kawaigari_arrange/Proc/f_DllKawaigariArrange_0000774C.cpp,7e8da985b8daeadc
@@ -11562,6 +11566,7 @@ DllPuzzle:0x00007A0C,f_DllPuzzle_00007A0C,src/DllPuzzle/unsorted/SwitchFunctions
 DllPuzzle:0x00008660,f_DllPuzzle_00008660,src/DllPuzzle/app/puzzle/BgDown/f_DllPuzzle_00008660.cpp,0cc338d652d3ddd7
 DllPuzzle:0x00009284,_ZN3app6puzzle6CameraD0Ev,src/DllPuzzle/unsorted/f_DllPuzzle_00009284.cpp,bd13ee888fe1c542
 DllPuzzle:0x000092B4,_ZN3app6puzzle6CameraD1Ev,src/DllPuzzle/unsorted/f_DllPuzzle_000092B4.cpp,b3f29fa2ab339d32
+DllPuzzle:0x00009650,f_DllPuzzle_00009650,src/DllPuzzle/unsorted/f_DllPuzzle_00009650.cpp,afd670017748c6c3
 DllPuzzle:0x00009870,_ZN20t_DllPuzzle_00009870D1Ev,src/DllPuzzle/unsorted/f_DllPuzzle_00009870.cpp,236434a322a732d3
 DllPuzzle:0x00009980,f_DllPuzzle_00009980,src/DllPuzzle/generated/tiny_000.cpp,574e6054bd80e90c
 DllPuzzle:0x0000A68C,f_DllPuzzle_0000A68C,src/DllPuzzle/app/puzzle/Process/f_DllPuzzle_0000A68C.cpp,9f62c9f0c258b64c
@@ -11842,6 +11847,7 @@ DllSangoZukan:0x0000B3D4,_ZN3app11sango_zukan15ZukanMenuCursorD1Ev,src/DllSangoZ
 DllSangoZukan:0x0000B4D0,f_DllSangoZukan_0000B4D0,src/DllSangoZukan/generated/tiny_000.cpp,87d8f16a9c29291d
 DllSangoZukan:0x0000B520,_ZN3app11sango_zukan17ZukanSearchThreadD1Ev,src/DllSangoZukan/unsorted/f_DllSangoZukan_0000B520.cpp,2fa7ebacb88d2680
 DllSangoZukan:0x0000B558,f_DllSangoZukan_0000B558,src/DllSangoZukan/generated/tiny_000.cpp,133a4d2424cdc4bd
+DllSangoZukan:0x0000B560,f_DllSangoZukan_0000B560,src/DllSangoZukan/unsorted/f_DllSangoZukan_0000B560.cpp,079379b34c78da9f
 DllSangoZukan:0x0000B848,f_DllSangoZukan_0000B848,src/DllSangoZukan/unsorted/f_DllSangoZukan_0000B848.cpp,cdb4dada46fc599b
 DllSangoZukan:0x0000B868,f_DllSangoZukan_0000B868,src/DllSangoZukan/app/sango_zukan/ZukanTouchBarView/f_DllSangoZukan_0000B868.cpp,2fea03eecb1ea975
 DllSangoZukan:0x0000B884,f_DllSangoZukan_0000B884,src/DllSangoZukan/unsorted/f_DllSangoZukan_0000B884.cpp,4aea8b1f44c98764
@@ -13665,6 +13671,7 @@ DllTradeDemo:0x00000558,f_DllTradeDemo_00000558,src/DllTradeDemo/generated/twins
 DllTradeDemo:0x00000574,f_DllTradeDemo_00000574,src/DllTradeDemo/unsorted/f_DllTradeDemo_00000574.cpp,f9a88731ea7a67c6
 DllTradeDemo:0x0000064C,f_DllTradeDemo_0000064C,src/DllTradeDemo/unsorted/f_DllTradeDemo_0000064C.cpp,34aa99fa93af219c
 DllTradeDemo:0x00000670,f_DllTradeDemo_00000670,src/DllTradeDemo/unsorted/f_DllTradeDemo_00000670.cpp,421dde27fabe82b1
+DllTradeDemo:0x00000C0C,f_DllTradeDemo_00000C0C,src/DllTradeDemo/unsorted/f_DllTradeDemo_00000C0C.cpp,b06224e9eec83776
 DllTradeDemo:0x00001874,f_DllTradeDemo_00001874,src/DllTradeDemo/unsorted/f_DllTradeDemo_00001874.cpp,f578309c33c160c6
 DllTradeDemo:0x000018A4,f_DllTradeDemo_000018A4,src/DllTradeDemo/app/trade_demo/Proc/f_DllTradeDemo_000018A4.cpp,6cc87ac84278b035
 DllTradeDemo:0x000018AC,f_DllTradeDemo_000018AC,src/DllTradeDemo/generated/tiny_000.cpp,566b22e64228ff5b
@@ -16328,6 +16335,7 @@ code.bin:0x0022577C,sub_0022577C,src/main/nn/nex/RootTransport/sub_0022577C.cpp,
 0x00226E1C,sub_00226E1C,src/main/generated/tiny_001.cpp,79c22cc7ea1e103c
 0x00226E20,sub_00226E20,src/main/unsorted/sub_00226E20.cpp,2013404be06f5963
 0x00227DD4,sub_00227DD4,src/main/generated/tiny_001.cpp,624637009399331d
+0x00227E10,_ZN2nn3nex13StreamManagerC1EhP12Unk_EndPoint,src/main/unsorted/sub_00227E10.cpp,7455964e6a1e7ab4
 0x00228048,sub_00228048,src/main/unsorted/sub_00228048.cpp,fbf1ba8112ef39f4
 0x00228228,sub_00228228,src/main/nn/nex/SystemSetting/sub_00228228.cpp,e168410cd0f81ae1
 0x002282EC,_ZN2nn3nex13TicketManager3AddEjPNS0_10Unk_TicketE,src/main/nn/nex/TicketManager.cpp,b97258eaae18f812
@@ -21754,6 +21762,7 @@ code.bin:0x00467BDC,sub_00467BDC,src/main/savedata/ZukanData/sub_00467BDC.cpp,72
 0x0046B344,sub_0046B344,src/main/generated/tiny_004.cpp,a61fb303b7420763
 0x0046B59C,sub_0046B59C,src/main/generated/tiny_004.cpp,6540546364ec0689
 0x0046B644,sub_0046B644,src/main/generated/tiny_004.cpp,fd419138026e0293
+0x0046B7C4,sub_0046B7C4,src/main/unsorted/sub_0046B7C4.cpp,2024cc417cf4deeb
 0x0046B9DC,_ZN10t_005E0ED8C1EPvj,src/main/unsorted/sub_0046B9DC.cpp,247e3f116aae0782
 0x0046BA28,_ZN9poke_tool12RemaindSkillD0Ev,src/main/unsorted/sub_0046BA28.cpp,0a5804c117d97aeb
 0x0046BA64,_ZN9poke_tool12RemaindSkillD1Ev,src/main/unsorted/sub_0046BA64.cpp,e42836a11ca57652
