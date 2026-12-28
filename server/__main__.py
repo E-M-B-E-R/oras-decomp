@@ -239,6 +239,18 @@ def main():
               f"verify host {'off' if a.no_verify else 'on'}, "
               f"compiles {'nowhere' if a.no_verify else 'in the isolated worker' if a.worker else 'unsandboxed' if a.no_sandbox else 'in the sandbox'})",
               flush=True)
+        def newest(url=os.environ.get("ORAS_MATCHED_URL", MATCHED_URL)):
+            """every hour: the functions others matched since, so nobody gets one of them."""
+            import urllib.request
+            while url:
+                try:
+                    with urllib.request.urlopen(url, timeout=60) as r:
+                        n = core.work.refresh(r.read(64 * 1024 * 1024).decode("utf-8"))
+                    print(f"{n} functions open here are matched on master: not handed out", flush=True)
+                except (OSError, ValueError) as e:
+                    print(f"the project's newest match list was not read ({e}); again in an hour", flush=True)
+                time.sleep(3600)
+        threading.Thread(target=newest, daemon=True).start()
         # the first live numbers take longest: work them out now, not while a visitor waits
         threading.Thread(target=core.stats, daemon=True).start()
         watch = None
@@ -257,6 +269,7 @@ def main():
                 box.close()
 
 
+MATCHED_URL = "https://raw.githubusercontent.com/lovinitvernon/oras-decomp/master/config/as-v1.4/matched.csv"
 _CLOSE_HANDLERS = []                    # kept alive as long as the process: Windows calls them
 
 

@@ -113,6 +113,25 @@ class WorkTests(Base):
         self.assertEqual(s.one("SELECT COUNT(*) FROM requeue")[0], 2)
         self.assertFalse(s.db.in_transaction)
 
+    def test_nobody_gets_what_master_has_or_what_they_gave_up(self):
+        self.user("ann", tier=1)
+        w = self.core.work
+        self.assertEqual(w.refresh("where,source\n0x00100000,src/a.cpp\n0x00999999,src/b.cpp\n"), 1)
+        with self.assertRaisesRegex(Refused, "matched in the project already"):
+            self.core.claim(self.u(), where="0x00100000")
+        got = [c["where"] for c in self.core.claim(self.u(), count=9)["claimed"]]
+        self.assertNotIn("0x00100000", got)
+        self.core.giveup(self.u(), got[0])
+        with self.assertRaises(Refused):                                  # held or given up: nothing is left
+            self.core.claim(self.u(), count=9)
+        self.assertEqual(self.core.claim(self.u(), where=got[0])["claimed"][0]["where"], got[0])    # asked for by name
+        w.broken = frozenset(w.open)
+        self.user("bob")
+        with self.assertRaises(Refused):                                  # a size that cannot be right
+            self.core.claim(self.u("bob"), band="65-128")
+        with self.assertRaises(ValueError):
+            w.refresh("<html>not found</html>")
+
     def test_open_practice_and_what_is_left_out(self):
         w = self.core.work
         self.assertEqual(sorted(w.open), ["0x00100000", "0x00100040", "0x00100140", "DllX:0x00000180"])

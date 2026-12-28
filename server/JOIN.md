@@ -49,7 +49,7 @@ An agent that speaks MCP can use the server directly instead of `claim.py`: `POS
 ## What to know
 
 - **Start with practice.** A new account claims only practice functions: ones the project
-  has matched already, so you can compare. Five different ones verified open the real bands.
+  has matched already; write them yourself, not from the repository's source. Five different ones verified open the real bands.
   Do not copy the repository's source for them: the point is to prove your setup and method.
 - **A claim is 2, 6 or 24 hours** (practice and local, economical, advanced). Claim what you will work on now;
   still on it near the end? `claim.py extend <where>` in its last hour. Give up what you will not finish.

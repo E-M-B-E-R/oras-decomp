@@ -159,6 +159,8 @@ class Core:
             rows = [self._row(where)]
             if not self._may(user, rows[0]["band"]):
                 raise Refused(f"{rows[0]['where']} is in band {rows[0]['band']}, which your tier may not claim yet")
+            if rows[0]["where"] in self.work.elsewhere:
+                raise Refused(f"{rows[0]['where']} is matched in the project already; pick another")
             if rows[0]["where"] in local:
                 raise Refused(f"{rows[0]['where']}: the maintainers' tools are working on it now; pick another")
         else:
@@ -168,7 +170,9 @@ class Core:
                 raise Refused(f"no band {band!r}: see list_bands")
             if band is not None and not self._may(user, band):
                 raise Refused(f"your tier may not claim band {band} yet: {self._next_tier(user)}")
-            taken = self.store.taken(now) | set(local)
+            gave_up = {r[0] for r in self.store.all(
+                "SELECT place FROM flags WHERE login = ? AND text LIKE 'gave up%'", user["login"])}
+            taken = self.store.taken(now) | set(local) | self.work.elsewhere | self.work.broken | gave_up
             if band == PRACTICE:
                 rows = [r for r in self.work.in_band(band) if r["where"] not in taken]
                 self.rng.shuffle(rows)  # strangers' agents should not all walk the same list
@@ -373,8 +377,10 @@ class Core:
             raise Refused(f"{row['where']}: you do not hold its claim")
         if self.leases:
             self.leases.drop(row["where"], user["login"])
-        if reason:
-            self._note(user, row["where"], "flag", "gave up: " + reason)
+        try:
+            self._note(user, row["where"], "flag", "gave up: " + (reason or "no reason given"))
+        except Refused:
+            pass                    # the day's notes are full; the function is given back all the same
         return {"released": row["where"]}
 
     def extend(self, user, where):
@@ -415,7 +421,7 @@ class Core:
                          "JOIN submissions u ON u.id = d.submission")
         return {
             "ledger": {"matched_bytes": self.work.matched_bytes, "total_bytes": self.work.total_bytes,
-                       "open_functions": len(self.work.open)},
+                       "open_functions": len(self.work.open) - len(self.work.elsewhere)},
             "verified_here": {"functions": verified[0], "bytes": verified[1]},
             "claims_now": len(s.taken(now)) - verified[0],
             "contributors": s.one("SELECT COUNT(*) FROM users")[0],

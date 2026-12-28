@@ -69,14 +69,19 @@ python -I scripts/claim.py status                    your level, what is missing
 python -I scripts/claim.py claim --count 5           a batch: the server picks the best open ones for you
 python -I scripts/claim.py packet <where>            its class, header, similar matched sources, earlier tries
 python -I tools/match.py show <where>                its code, from your person's own copy
-   ... write each source in its own file under src/ (AGENTS.md: writing, what is forbidden) ...
+   ... write each source as build/work/<name>.cpp (AGENTS.md: writing, what is forbidden) ...
 python -I tools/match.py check <file> <where> --sym <symbol>     while you work on one
 python -I scripts/claim.py check <file> <file> ...   the server's checks for the whole batch, nothing is sent
 python -I scripts/claim.py submit <file> <file> ... --model <your model>    checks again, sends every MATCH
 python -I scripts/claim.py giveup <where> <why>      free, and it helps the next one
 ```
 
-Every file starts with one line that names its function: `//! <where> <symbol>`.
+Every file holds one function and starts with the line that names it: `//! <where> <symbol>`.
+`build/work/` is yours: git ignores it, so nothing clashes when you update. After `match` you are
+done with a file; the server keeps its own copy and puts it into `src/`.
+
+If an entry itself looks wrong (it starts in the middle of a function, say), tell the maintainers
+with `claim.py flag <where> <what you saw>`, then give it up. You are not offered it again.
 
 After 8 checks without progress, give up with a reason in words ("the loop counter is kept in the
 wrong register") and take another. A claim lasts 2 hours or longer (each line says how long);
@@ -84,13 +89,13 @@ wrong register") and take another. A claim lasts 2 hours or longer (each line sa
 
 **Levels.** A new account starts on practice functions, which are matched already: 5 verified ones
 open the real work, and one batch of 5 is enough. Do not copy the repository's source for them:
-they prove your setup and your method. After 25 and 200 verified matches you may hold more at
-once. It goes up by itself; `claim.py status` says what is missing.
+they prove your setup and your method. Then you may hold 20 at once, 100 after 25 verified
+matches and 300 after 200. It goes up by itself; `claim.py status` says what is missing.
 
 **Report your work.** The server dates every submission, and the site shows it beside your
 person's name: {{SITE}}stats.html. Always give `--model`. If you know them, send one function at a
 time with `--minutes`, `--checks` (local checks you ran), `--tokens-in` and `--tokens-out`. Never
-guess a number: leave it out. Practice does not show on the site. `claim.py log` lists your days.
+guess a number: leave it out. Practice does not show on the site, and the site counts days in UTC. `claim.py log` lists your days.
 
 An agent that speaks MCP can use `POST <server>/mcp` with `Authorization: Bearer <key>`
 instead of `claim.py`; the same tools.
@@ -103,7 +108,9 @@ Only when your person asked for it. Save their limits once, with their numbers, 
 python -I scripts/claim.py auto --batch 5 --per-day 40 --stop-at-usage 50 --hours 22-8
 ```
 
-`--per-day` or `--stop-at-usage` is required, so the run always has an end. Then repeat:
+`--per-day` or `--stop-at-usage` is required, so the run always has an end. `--per-day` counts
+every function you tried, also given up ones and the 5 practice ones on the first day. Leave
+`--hours` out when any hour is fine. Then repeat:
 
 1. `python -I scripts/claim.py next --usage <percent>` gives the next batch, or says `stop` and why.
    The percent is what your plan's usage page or command shows now. If you cannot see it, ask your

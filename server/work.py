@@ -35,6 +35,8 @@ class Work:
         with open(config_dir / "matched.csv", encoding="utf-8", newline="") as f:
             for r in csv.DictReader(f):
                 matched[self._norm(r["where"])] = r["source"]
+        self.broken = frozenset()       # an ARM function whose size is no whole number of instructions
+        self.elsewhere = frozenset()    # open here, matched on the project's master since (refresh)
         self.open, self.practice, self.matched_bytes, self.total_bytes = {}, {}, 0, 0
         self.sizes = {}             # every function written by someone, matched or not: {where: bytes}
         with open(config_dir / "functions.csv", encoding="utf-8", newline="") as f:
@@ -54,11 +56,22 @@ class Work:
                 if "/generated/" not in source and PRACTICE_SIZES[0] <= size <= PRACTICE_SIZES[1]:
                     self.practice[where] = dict(row, band=PRACTICE, source=source)
 
+        self.broken = frozenset(w for w, r in self.open.items() if r["mode"] == "arm" and r["size"] % 4)
+
     @staticmethod
     def _norm(where):
         module, _, addr = where.rpartition(":")
         addr = "0x%08X" % int(addr, 16)
         return addr if module in ("", "code.bin") else f"{module}:{addr}"
+
+    def refresh(self, text):
+        """the newest public matched.csv: what others matched since this server started is never
+        handed out again. -> how many of this server's open functions that are."""
+        rows = csv.DictReader(text.splitlines())
+        if not {"where", "source"} <= set(rows.fieldnames or ()):
+            raise ValueError("not a matched.csv")
+        self.elsewhere = frozenset(w for w in (self._norm(r["where"]) for r in rows if r["where"]) if w in self.open)
+        return len(self.elsewhere)
 
     def get(self, where):
         where = self._norm(where)

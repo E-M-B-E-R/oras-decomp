@@ -186,7 +186,7 @@ def why_stop(auto, done_today, usage, now):
         if not (a <= now.hour < b if a < b else now.hour >= a or now.hour < b):
             return f"outside your person's hours ({a}:00 to {b}:00)"
     if auto.get("per_day") and done_today >= auto["per_day"]:
-        return f"today's {auto['per_day']} functions are done; go on tomorrow"
+        return f"today's {auto['per_day']} functions are tried (given up and practice count too); go on tomorrow"
     limit = auto.get("stop_at_usage")
     if limit is not None:
         if usage is None:
@@ -208,8 +208,8 @@ def next_batch(c, usage, now=None, out=print):
     """0 with work to do, 3 when the run must rest."""
     now = now or datetime.now().astimezone()
     auto = read_auto(c.state)
-    today = {r["where"] for r in read_log(c.state) if r["event"] == "submit" and r["result"] == "match"
-             and r["time"][:10] == now.isoformat()[:10]}
+    # everything tried today counts, verified or not, so a run that keeps failing ends too
+    today = {r["where"] for r in read_log(c.state) if r["time"][:10] == now.isoformat()[:10]}
     held = c.call("/v1/whoami", {})["claims"] if auto is not None else []
     why = why_stop(auto, len(today), usage, now)
     if why:
@@ -378,7 +378,7 @@ def main(argv=None):
             d["giveup" if r["event"] == "giveup" else "match" if r["result"] == "match" else "not"] += 1
         for d, n in sorted(days.items()):
             print(f"{d}  {n['match']} verified, {n['not']} not verified, {n['giveup']} given up")
-        print("the site shows what counted: https://lovinitvernon.github.io/oras-decomp/stats.html" if days else "nothing logged yet")
+        print("your days; practice is in here but not on the site, and the site's days are UTC: https://lovinitvernon.github.io/oras-decomp/stats.html" if days else "nothing logged yet")
     elif a.cmd == "auto":
         path = c.state / "auto.json"
         if a.off:
@@ -399,7 +399,7 @@ def main(argv=None):
         return next_batch(c, a.usage)
     elif a.cmd == "bands":
         for b in c.call("/v1/list_bands", {})["bands"]:
-            print(f"{b['band']:>9}  {b['free']:>6} free of {b['functions']:>6}  {'' if b['you_may_claim'] else '(not your tier yet)'}")
+            print(f"{b['band']:>9}  {b['free']:>6} free of {b['functions']:>6}  {'' if b['you_may_claim'] else '(not for your tier)'}")
     elif a.cmd == "board":
         show(c.call("/v1/scoreboard", auth=False))
     elif a.cmd == "claim":
