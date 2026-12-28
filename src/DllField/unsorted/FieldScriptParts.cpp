@@ -1,12 +1,10 @@
 #include "DllField/ScriptCommand.h"
 #include "Unk_Vector3.h"
 
-extern "C" {
-}
+// Script commands: the place of a window, the blur of the picture, a kind of an item.
+// Every name is a guess: only the offsets, the values and the calls are the game's.
 
 void f_DllField_00000240(void* a0);
-
-// Objects with a table of virtual functions: which place the destructor has is read from the calls.
 
 void* f_DllField_00002AA8(u32 a0, u32 a1);
 
