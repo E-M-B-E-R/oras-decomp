@@ -23,6 +23,7 @@ LITERAL_INCLUDE = re.compile(r'^[ \t]*(?:"([^"\n]*)"|<([^>\n]*)>)[ \t]*(?://.*|/
 ALLOWED = {"include", "define", "undef", "if", "ifdef", "ifndef", "elif", "else", "endif", "error", "warning",
            "pragma", ""}
 MAX_NOTE = 300
+MAX_LINE = 2000       # letters of one line of an answer: every pattern here is run on short lines only
 MESSAGE = re.compile(r'^(?:"([^"\n]*)", line \d+: (?:Error|Warning|Serious error|Remark|Fatal error)\b.*'
                      r'|(?:Error|Warning|Fatal error): C\d{4}[EUW]?:.*)$')
 
@@ -51,12 +52,12 @@ def _hidden_directive(body):
     if re.search(r"[\x00-\x08\x0b-\x1f\x7f]", body.replace("\r\n", "\n")):
         return "a control character: only newlines and tabs, please"
     body = body.replace("\r\n", "\n")
-    for t in (body, body.replace("\\\n", "")):
+    for t in (body, _unsplice(body)):
         for line in t.split("\n"):
             comment = re.fullmatch(r"[ \t]*//[^#]*", line) and "*/" not in line and not line.endswith("\\")
             if "include" in line and not comment and not PLAIN_INCLUDE.fullmatch(line):
                 return "the word include belongs in a plain `#include \"path\"` line or a // comment of its own"
-            if re.search(r"\S.*#[ \t]*" + WORDS, line) or re.search(r"\*/[ \t]*" + WORDS, line):
+            if any(line[:m.start()].strip() for m in re.finditer(r"#[ \t]*" + WORDS, line)) or re.search(r"\*/[ \t]*" + WORDS, line):
                 return "a directive in the middle of a line: give it a line of its own"
     return None
 
@@ -65,13 +66,15 @@ def source_problems(text):
     """why an answer's text may make the compiler read what it should not, or None."""
     if not isinstance(text, str):
         return "the answer is text"
+    if any(len(line) > MAX_LINE for t in (text, _unsplice(text)) for line in t.split("\n")):
+        return f"a line of more than {MAX_LINE} letters: please break it up"
     if "??=" in text or "??/" in text:
         return "a trigraph (??= or ??/): write # and \\ themselves"
     bodies = BLOCK.findall(text) or [text]
     for body in bodies:
-        if re.search(r"(^|[^%\w])%:", body):
+        if re.search(r"(^|[^%\w])%:", body) or re.search(r"(^|[^%\w])%:", _unsplice(body)):
             return "a digraph %: (it spells #): write # itself"
-        if re.search(r"\b_Pragma\b|\b__pragma\b", body):
+        if re.search(r"\b_Pragma\b|\b__pragma\b", body + "\n" + _unsplice(body)):
             return "_Pragma / __pragma: no pragmas in an answer"
         joined = _unsplice(body)
         if joined.count("\n") != body.count("\n") and any(
