@@ -137,7 +137,9 @@ struct Unk_Sound {
 };
 
 struct Unk_Light {
-    u8 unk_0[0x1E4];
+    u8 unk_0[0x1BC];
+    u8 unk_1BC;
+    u8 unk_1BD[0x27];
     Vec3 unk_1E4;
     Vec3 unk_1F0;
     f32 unk_1FC;
@@ -308,9 +310,14 @@ struct Unk_View {
     u8 unk_1A4[0x48];
     void* scene;
     void* unk_1F0;
-    u8 unk_1F4[8];
+    void* cameras[2];
     void* unk_1FC;
-    u8 unk_200[0x61];
+    u8 unk_200[8];
+    Vec3 places[2];  // where each camera is
+    Vec3 waves[2];
+    Vec3 looks[2];  // what it looks at
+    u8 moved[2];
+    u8 unk_252[0xF];
     s8 flips;  // the other side is shown: what lies in front lies behind
     u8 unk_262[0x4E];
     Unk_Light* light;

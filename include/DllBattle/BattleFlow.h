@@ -117,7 +117,7 @@ void f_DllBattle_0006E3E0(Unk_Flow* flow, Unk_BattlePokemon* pokemon, void* a, v
 u32 f_DllBattle_0006F304(Unk_Flow* flow, Unk_BattlePokemon* pokemon, u32 condition, void* a);
 void f_DllBattle_0006F4C8(Unk_Targets* list, Unk_BattlePokemon* pokemon);
 void f_DllBattle_0006F5B4(Unk_Targets* list);
-void f_DllBattle_0006F7CC(void* a, Unk_Flow* flow, Unk_BattlePokemon* pokemon, u8 b, void* c, void* d);
+u32 f_DllBattle_0006F7CC(void* a, Unk_Flow* flow, Unk_BattlePokemon* pokemon, u8 b, void* c, void* d);
 void f_DllBattle_0006F9A0(Unk_Flow* flow, u16 move, Unk_BattlePokemon* pokemon, Unk_HitInfo* hit);
 u32 f_DllBattle_0006FB18(Unk_BattlePokemon* pokemon, u16 move, u32 speed);
 void* f_DllBattle_0006FCCC(void* queue, u32 type, u8 pokemon);

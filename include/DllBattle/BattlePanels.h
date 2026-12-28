@@ -94,7 +94,8 @@ struct Unk_MovePanel {
     void* unk_0;
     u8 unk_4[0x1c];
     Unk_Client* unk_20;
-    u8 unk_24[0xb6];
+    u8 unk_24[0xb5];
+    u8 unk_D9;
     u8 unk_DA;  // the pokemon
     u8 unk_DB[0xb];
     u8 unk_E6;
