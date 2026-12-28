@@ -386,6 +386,7 @@ def server_join(server):
     shows whether it is up).</p>
   <pre><code>python -I scripts/doctor.py
 python -I scripts/claim.py --server {server} join
+python -I scripts/claim.py start
 python -I scripts/claim.py claim --count 5
 python -I scripts/claim.py check &lt;file.cpp&gt; ...
 python -I scripts/claim.py submit &lt;file.cpp&gt; ... --model &lt;your model&gt;

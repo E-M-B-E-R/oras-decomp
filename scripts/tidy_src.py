@@ -27,6 +27,20 @@ def norm(where):
     return ("" if module in ("", "code.bin") else module + ":") + f"0x{int(addr, 16):08X}"
 
 
+
+def home(name):
+    """the folders of a class: a::B -> [a, B]; a template by its name alone, also when the table
+    has it as the compiler writes it (N2nn3nex10TimedQueueI...EE -> [nn, nex, TimedQueue]); None: unknown."""
+    if re.match(r"N\d", name):
+        parts, at = [], 1
+        while m := re.match(r"\d+", name[at:]):
+            at += m.end() + int(m.group())
+            parts.append(name[at - int(m.group()):at])
+        return parts if parts and all(CLASS.fullmatch(p) for p in parts) else None
+    name = name.split("<")[0]
+    return name.split("::") if CLASS.fullmatch(name) else None
+
+
 def plan(root):
     """-> (leftovers to remove, other repeats {where: files}, moves {old: new})"""
     held, inside = {}, {}
@@ -50,9 +64,9 @@ def plan(root):
     for name, places in inside.items():
         parts = name.split("/")
         kinds = {classes.get(w, "") for w in places}
-        if name in gone or parts[2] != "unsorted" or len(kinds) != 1 or not CLASS.fullmatch(min(kinds)):
+        if name in gone or parts[2] != "unsorted" or len(kinds) != 1 or not home(min(kinds)):
             continue
-        new = "/".join([*parts[:2], *kinds.pop().split("::"), parts[-1]])
+        new = "/".join([*parts[:2], *home(kinds.pop()), parts[-1]])
         if new.lower() not in taken and len(new) < 180:
             moves[name] = new
             taken.add(new.lower())
