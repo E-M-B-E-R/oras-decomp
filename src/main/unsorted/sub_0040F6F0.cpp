@@ -1,0 +1,12 @@
+// file: src/main/unsorted/_ZN5imgdb15JpegMpBaseSaverD1Ev__0x0040F6F0.cpp
+#include "types.h"
+// Type, field and helper names are guesses unless the game's own class names say them.
+typedef unsigned long long u64;
+
+//! 0x0040F6F0 _ZN5imgdb15JpegMpBaseSaverD1Ev
+struct Unk_Allocator { virtual void vf0(); virtual void Free(void* memory); };
+extern "C" Unk_Allocator** sub_0040B000();
+namespace imgdb {
+class JpegMpBaseSaver { public: u8 pad_4[8]; void* m_buffer; virtual ~JpegMpBaseSaver(); };
+JpegMpBaseSaver::~JpegMpBaseSaver() { (*sub_0040B000())->Free(m_buffer); }
+}
