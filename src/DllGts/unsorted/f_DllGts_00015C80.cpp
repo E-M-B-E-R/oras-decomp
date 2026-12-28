@@ -1,0 +1,37 @@
+// file: src/main/unsorted/_ZN17Unk_SearchGraphic6HandleEjj__DllGts_0x00015C80.cpp
+#include "types.h"
+// Type, field and helper names are guesses; only the offsets, values and calls are the game's.
+//! DllGts:0x00015C80 _ZN17Unk_SearchGraphic6HandleEjj
+struct Unk_Listener { virtual void vf0(); virtual void vf1(); virtual void vf2(u32 kind); };
+extern "C" u32 f_DllGts_000007BC(u32 button);
+class Unk_Graphic {
+public:
+    virtual void Draw();
+    u8 pad_4[0x70];
+};
+class Unk_Handler {
+public:
+    virtual bool Handle(u32 button, u32 used);
+    u8 pad_4[0x18];
+};
+class Unk_SearchGraphic : public Unk_Graphic, public Unk_Handler {
+public:
+    virtual void Draw();
+    virtual bool Handle(u32 button, u32 used);
+    Unk_Listener* listener;
+    u32 unk_94;
+    u32 kind;
+};
+static bool Unused(u32 used) {
+    if (used != 0) {
+        return false;
+    }
+    return true;
+}
+bool Unk_SearchGraphic::Handle(u32 button, u32 used) {
+    if (listener != 0 && f_DllGts_000007BC(button) != 0 && kind == 6) {
+        listener->vf2(8);
+        return false;
+    }
+    return Unused(used);
+}
