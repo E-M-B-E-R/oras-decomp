@@ -30,13 +30,22 @@ typedef t_DllBattle_00061554 Unk_EvenWay;
 
 namespace gfl {
 namespace math {
-// a value that goes up and down
-class TransSin : public TransBase<f32> {
+// slow at both ends
+template <typename T>
+class TransCurveSFS : public TransBase<T> {
 public:
-    TransSin(const f32& start, const f32& end, s32 steps) : TransBase<f32>(start, end, steps) {
-        m_size = 1.0f;
-        m_middle = 0.0f;
-        m_now = f_DllBattle_00000C90(start) * m_size + m_middle;
+    TransCurveSFS(const T& start, const T& end, s32 steps) : TransBase<T>(start, end, steps) {}
+    virtual ~TransCurveSFS();
+};
+
+// the sine of an angle that moves at an even speed
+class TransSin : public TransLiner<f32> {
+public:
+    TransSin(f32 start, f32 end, s32 steps, f32 size, f32 middle) {
+        Init(start, end, steps);
+        m_size = size;
+        m_middle = middle;
+        m_now = f_DllBattle_00000C90(start * 0.711111128f) * m_size + m_middle;
     }
     virtual ~TransSin();
 

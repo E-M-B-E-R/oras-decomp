@@ -27,7 +27,7 @@ struct Unk_Actor {
     virtual void v10();
     virtual const Vec3* v14();
     virtual void v18(const Vec3* at);
-    virtual void v1C();
+    virtual void v1C(f32 x, f32 y, f32 z);
     virtual const Vec3* v20();
     virtual void v24();
     virtual void v28(const Vec3* at);
@@ -40,7 +40,7 @@ struct Unk_Actor {
     virtual void v44(const Vec3* turn, u32 a);
     virtual void v48();
     virtual const Vec3* v4C();
-    virtual void v50();
+    virtual f32 v50();
     virtual void v54();
     virtual void v58(const Vec3* at);
     virtual void v5C(f32 angle);
