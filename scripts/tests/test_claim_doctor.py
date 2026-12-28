@@ -131,6 +131,13 @@ class ClaimTests(unittest.TestCase):
         self.assertEqual([(r["where"], r["result"], r["model"]) for r in claim.read_log(c.state)],
                          [("DllX:0x00000001", "match", "m"), ("DllX:0x00000003", "match", "m")])
 
+    def test_a_missing_model_is_asked_for_once(self):
+        _, _, out = self.batch([{"status": "match"}, {"status": "match"}], model=None)
+        self.assertEqual(sum("--model" in line for line in out), 1)
+        self.assertNotIn("model", self.sent[0])
+        _, _, out = self.batch([{"status": "match"}, {"status": "match"}])
+        self.assertFalse(any("--model" in line for line in out))
+
     def begin(self, me=None, code=0, text="", key=True, fail=None):
         c = claim.Client("http://127.0.0.1:8780", self.dir / ("s" if key else "nokey"))
         if key:
