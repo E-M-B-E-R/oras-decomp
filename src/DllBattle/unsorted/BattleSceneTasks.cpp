@@ -1,4 +1,5 @@
 #include "DllBattle/BattleFlow.h"
+#include "Unk_Vector3.h"
 
 // Work that the battle scene does a bit of every frame until it is over (guesses).
 
@@ -139,6 +140,21 @@ struct Unk_Camera {
     void* unk_164;
 };
 
+struct Unk_Waved {
+    u8 unk_0[0x220];
+    Vec3 wave;
+    u8 unk_22C[0x24];
+    u8 waved;
+};
+
+struct Unk_WaveWork {
+    Unk_Waved* game;
+    Unk_Tasks* tasks;
+    Unk_Curve1* wave;
+    Unk_Curve1* size;
+    u32 axis;
+};
+
 struct Unk_FadeWork {
     void* unk_0;
     Unk_Tasks* tasks;
@@ -263,5 +279,33 @@ extern "C" void f_DllBattle_00080254(void* task, Unk_FadeWork* work) {
         End(work->tasks, task);
         delete work->color;
         delete work->share;
+    }
+}
+
+static void SetWave(Unk_Waved* game, Vec3 turn, u8 on) {
+    game->wave = turn;
+    game->waved = on;
+}
+
+//! DllBattle:0x0007EC1C f_DllBattle_0007EC1C
+extern "C" void f_DllBattle_0007EC1C(void* task, Unk_WaveWork* work) {
+    f32 value = *work->wave->Step() * *work->size->Step();
+    Unk_Vector3 turn(0.0f, 0.0f, 0.0f);
+    switch (work->axis) {
+        case 0:
+            turn.x = value;
+            break;
+        case 1:
+            turn.y = value;
+            break;
+        case 2:
+            turn.z = value;
+            break;
+    }
+    SetWave(work->game, turn, 1);
+    if (work->wave->done != 0 && work->size->done != 0) {
+        delete work->wave;
+        delete work->size;
+        End(work->tasks, task);
     }
 }

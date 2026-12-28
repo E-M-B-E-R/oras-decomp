@@ -76,7 +76,7 @@ struct Unk_ViewModel {
     virtual void v29();
     virtual void v30();
     virtual bool IsReady();
-    virtual void v32();
+    virtual void v32(u32 shown);
     virtual void v33();
     virtual void v34();
     virtual void v35();
@@ -134,6 +134,8 @@ struct Unk_ViewModel {
     s8 unk_192;
     u8 pad_193[0x1];
     u8 unk_194;
+    u8 pad_195;
+    u8 unk_196;
 };
 
 struct Unk_ViewTrainer {
@@ -556,7 +558,7 @@ struct Unk_View {
     virtual void v18();
     virtual void v19();
     virtual bool v20();
-    virtual void v21();
+    virtual void* v21();
     virtual void v22();
     virtual void v23();
     virtual u32 v24();
@@ -662,7 +664,9 @@ struct Unk_View {
     void* unk_198;
     Unk_ViewMusic* unk_19C;
     void* unk_1A0;
-    u8 pad_1A4[0xC];
+    u8 pad_1A4[8];
+    u8 unk_1AC;
+    u8 pad_1AD[3];
     s32 unk_1B0;
     u8 pad_1B4[0x4];
     u32 unk_1B8[4];
@@ -671,14 +675,18 @@ struct Unk_View {
     u8 pad_1E4[0x7D];
     u8 mirrored;
     u8 unk_262;
-    u8 pad_263[0x4];
+    u8 pad_263;
+    u8 unk_264;
+    u8 pad_265[2];
     u8 unk_267;
     s8 unk_268;
     u8 pad_269[0x5F];
     s32 count;
     u8 pad_2CC[0x1CC];
     u8 unk_498;
-    u8 pad_499[0x20F];
+    s8 unk_499;  // read as a byte
+    s8 unk_49A;
+    u8 pad_49B[0x20D];
     u8 unk_6A8;
     u8 unk_6A9;
     u8 pad_6AA[0xA];

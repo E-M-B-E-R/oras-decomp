@@ -36,6 +36,7 @@ public:
     u8 GetKind() const;
     u8 GetWhich() const;
     s8 GetMore() const;
+    s8 GetItem() const;
 
 private:
     u8 pad_0[0x24];
@@ -43,7 +44,7 @@ private:
     u8 pad_25[0xBE];
     u8 m_kind;
     u8 m_which;
-    u8 pad_E5;
+    s8 m_item;
     s8 m_more;
 };
 

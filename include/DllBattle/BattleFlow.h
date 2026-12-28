@@ -68,7 +68,7 @@ void f_DllBattle_00025700(Unk_Flow* flow, const u16* move, Unk_BattlePokemon* us
 void f_DllBattle_00027520(Unk_Flow* flow, Unk_BattlePokemon* user, Unk_Targets* list);
 u32 f_DllBattle_0002A6B0(Unk_BattlePokemon* a, Unk_BattlePokemon* b);
 void f_DllBattle_0002ADF0(Unk_BattlePokemon* a, Unk_BattlePokemon* b);
-void f_DllBattle_00051AAC(void* queue, u32 value);
+void f_DllBattle_00051AAC(Unk_Bytes* queue, u32 value);
 void f_DllBattle_00051B30(void* queue, u32 effect, u32 info, s32* args);
 void f_DllBattle_00063FA0(void* to, const void* from);
 u32 f_DllBattle_00065250(Unk_Flow* flow, u16 move, Unk_BattlePokemon* user, Unk_BattlePokemon* target,
