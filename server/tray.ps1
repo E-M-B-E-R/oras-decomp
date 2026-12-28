@@ -69,6 +69,7 @@ $script:checkNoted = [datetime]::MinValue
 $script:answered = Get-Date              # when the server last answered
 $script:asked = [datetime]::MinValue
 $script:silentNoted = $false
+$script:addFailed = $false               # the last run did not work: try again though nothing waits
 $script:adding = $null                  # the integration run (nightly.cmd) while it goes on
 $script:addAgain = [datetime]::MinValue  # not before this
 $script:lookedForWork = [datetime]::MinValue
@@ -166,6 +167,12 @@ function Start-All {
 
 function Stop-All {
     $script:wanted = $false
+    if (Test-Running $script:adding) {      # it works in this folder too; its next run puts back what it left
+        Stop-Tree $script:adding
+        Write-Trace "integration stopped with the server"
+        $script:addFailed = $true
+    }
+    $script:adding = $null
     Stop-Tree $script:server
     Stop-Tree $script:bot
     Stop-Sandbox
@@ -222,8 +229,14 @@ function Test-Answers {
 # again in both versions, commits and pushes. a run that fails is tried again an hour later
 function Add-Matches {
     if ($script:adding) {
-        if (-not $script:adding.HasExited) { return }
+        if (-not $script:adding.HasExited) {
+            if ((Get-Date) -lt $script:adding.StartTime.AddMinutes(60)) { return }
+            Write-Trace "integration stopped: it ran for an hour"       # the next run puts back what it left
+            Stop-Tree $script:adding
+            $script:adding.WaitForExit(5000) | Out-Null
+        }
         $code = $script:adding.ExitCode
+        $script:addFailed = ($code -ne 0)
         $script:adding = $null
         $script:addAgain = (Get-Date).AddMinutes($(if ($code -eq 0) { 10 } else { 60 }))
         Write-Trace "integration ended (exit $code), see nightly.log"
@@ -238,7 +251,9 @@ function Add-Matches {
         $text = (New-Object IO.StreamReader $answer.GetResponseStream()).ReadToEnd()
         $answer.Close()
     } catch { return }
-    if ($text -notmatch '"integration":\s*\{[^}]*"waiting":\s*([1-9]\d*)') { $script:waitSince = $null; return }
+    $some = $text -match '"integration":\s*\{[^}]*"waiting":\s*([1-9]\d*)'
+    $count = if ($some) { $Matches[1] } else { 0 }
+    if (-not $some -and -not $script:addFailed) { $script:waitSince = $null; return }
     if (-not $script:waitSince) { $script:waitSince = Get-Date }          # let a batch come in first
     if ((Get-Date) -lt $script:waitSince.AddMinutes(8)) { return }
     $script:waitSince = $null
@@ -251,7 +266,7 @@ function Add-Matches {
     $psi.EnvironmentVariables["ORAS_PYTHON"] = $py
     foreach ($n in "ORAS_GITHUB_CLIENT_SECRET", "DISCORD_TOKEN") { $psi.EnvironmentVariables.Remove($n) }
     $script:adding = [Diagnostics.Process]::Start($psi)
-    Write-Trace "integration started for $($Matches[1]) verified matches"
+    Write-Trace "integration started for $count verified matches"
 }
 
 function New-Dot([string]$hex) {

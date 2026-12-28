@@ -271,6 +271,41 @@ class ClaimTests(Base):
         with self.assertRaises(Refused):
             self.core.extend(self.u("ann"), "0x00100040")               # expired: claim it again instead
 
+    def test_a_claim_is_not_renewed_for_days_without_a_try(self):
+        self.user("ann")
+        self.core.claim(self.u("ann"), where="0x00100140")              # advanced: 24 hours
+        self.clock.now += 24 * 3600 - 60
+        self.core.extend(self.u("ann"), "0x00100140")
+        self.clock.now += 24 * 3600 - 60
+        with self.assertRaises(Refused) as e:
+            self.core.extend(self.u("ann"), "0x00100140")
+        self.assertIn("sent nothing", str(e.exception))
+        self.store.run("INSERT INTO submissions (place, login, time, status) VALUES ('0x00100000', 'ann', ?, 'differ')", self.clock())
+        self.core.extend(self.u("ann"), "0x00100140")
+
+    def test_guests_together_hold_only_so_much(self):
+        from unittest import mock
+        self.user("guest~a"), self.user("guest~b"), self.user("ann")
+        with mock.patch("server.core.GUEST_CLAIMS", 2):
+            self.assertEqual(len(self.core.claim(self.u("guest~a"), count=5)["claimed"]), 2)
+            with self.assertRaises(Refused):
+                self.core.claim(self.u("guest~b"))
+            self.core.claim(self.u("ann"))
+
+    def test_junk_sent_as_a_close_try_counts_as_failed(self):
+        self.user("ann")
+        for status in ("refused", "error", "differ"):
+            self.store.run("INSERT INTO submissions (place, login, time, status, near) VALUES ('0x00100000', 'ann', ?, ?, '1')",
+                           self.clock(), status)
+        self.assertEqual(self.core._since("ann", 86400, failed=True), 2)
+
+    def test_the_limits_count_an_ipv6_line_once(self):
+        from server.web import one_line
+        self.assertEqual(one_line("2001:db8:1:2::1"), one_line("2001:db8:1:2:ffff::9"))
+        self.assertNotEqual(one_line("2001:db8:1:2::1"), one_line("2001:db8:1:3::1"))
+        self.assertEqual([one_line(a) for a in ("203.0.113.7", "::ffff:203.0.113.7", "::1", "x")],
+                         ["203.0.113.7", "203.0.113.7", "::1", "x"])
+
     def test_a_band_claim_takes_free_functions_up_to_the_tier_limit(self):
         self.user("ann")
         got = self.core.claim(self.u("ann"), band="0-64", count=9)

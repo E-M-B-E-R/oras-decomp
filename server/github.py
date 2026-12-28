@@ -78,8 +78,8 @@ class Join:
     """account_url: the /account page's public address when people sign in there (the web flow);
     agents then get a code of this server's own to show their person. None: GitHub's device flow."""
 
-    def __init__(self, store, github, clock=time.time, account_url=None, guests=True):
-        self.guests = guests
+    def __init__(self, store, github, clock=time.time, account_url=None, guests=True, leases=None):
+        self.guests, self.leases = guests, leases
         self.store, self.github, self.clock, self.account_url = store, github, clock, account_url
 
     def guest(self, accept_terms=False, owns_copy=False):
@@ -143,11 +143,14 @@ class Join:
     def poll(self, poll=None, guest=None):
         """guest: the key of the guest account this person used until now; its work moves along."""
         old = self.store.user_of(guest) if guest else None
-        if old is not None and self.store.one("SELECT 1 FROM submissions WHERE login = ? AND status = 'queued'", old["login"]):
+        if old is not None and self.store.one("SELECT 1 FROM submissions WHERE login = ? AND status = 'queued' AND time > ?",
+                                                  old["login"], self.clock() - 3600):
             return {"status": "pending", "interval": 5}         # its last answer is still being checked
         got = self._poll(poll)
         if guest and got["status"] == "joined":
             got["moved"] = self.store.adopt(guest, got["login"])
+            if self.leases and old is not None:
+                self.leases.move(old["login"], got["login"])
         return got
 
     def _poll(self, poll):

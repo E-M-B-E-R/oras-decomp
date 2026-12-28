@@ -16,6 +16,7 @@ limits on every door (Limits): requests a minute per address, joins a minute per
 an address that sends unknown keys is shut out for a while; a slow client is dropped after
 READ_TIMEOUT seconds; at most MAX_CONNECTIONS are served at once, the rest get 503.
 """
+import ipaddress
 import json
 import sys
 import threading
@@ -104,6 +105,17 @@ class Bucket:
         self.tokens, self.at = float(burst), now
 
 
+def one_line(address):
+    """the address the limits count: of IPv6 the /64, since one connection owns all of that."""
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return address
+    if ip.version == 4 or ip.is_loopback:
+        return address
+    return str(ip.ipv4_mapped) if ip.ipv4_mapped else str(ipaddress.ip_network((ip, 64), strict=False))
+
+
 class Limits:
     """per-address limits. requests: every request; join: POST /v1/join; poll: POST /v1/join/poll
     guest: POST /v1/join/guest (three at once, then one an hour)
@@ -153,9 +165,8 @@ class Handler(BaseHTTPRequestHandler):
     def client(self):
         peer = self.client_address[0]
         if self.trust_proxy and peer in ("127.0.0.1", "::1"):
-            forwarded = (self.headers.get("X-Forwarded-For") or "").split(",")[-1].strip()
-            return forwarded or peer
-        return peer
+            peer = (self.headers.get("X-Forwarded-For") or "").split(",")[-1].strip() or peer
+        return one_line(peer)
 
     def _limited(self, kind):
         """True (and a 429 sent) when the address is over its limit for this kind."""

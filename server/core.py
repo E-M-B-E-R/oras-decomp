@@ -32,7 +32,7 @@ TERMS_VERSION = "2026-12-20"      # server/TERMS.md; a new version asks everyone
 CLAIM_SECONDS = 2 * 3600            # practice functions, and the shortest claim
 CLAIM_HOURS = {"automation": 2, "local": 2, "economical": 6, "advanced": 24}   # by route: bigger work, longer claims
 EXTEND_WINDOW = 3600                # a claim may be renewed only in its last hour: held work is worked work
-MAX_ANSWER = 1 << 20
+MAX_ANSWER = 1 << 17                # one function is a few KB
 DAY = 86400
 PARK_AFTER = 3          # failed submissions at a function with the same blocker: it leaves the lanes
 REPORTED_MAX = {"tokens_in": 10**9, "tokens_out": 10**9, "seconds": 30 * DAY, "compile_attempts": 10**6}
@@ -45,6 +45,7 @@ TIERS = {
     3: {"claims": 1000, "submissions": 10000, "failures": 3000, "bands": None},
 }
 GUEST_TIER = 1                          # an account without GitHub goes up to here
+GUEST_CLAIMS = 1000                     # what all of them together may hold: names cost them nothing
 
 # how a contributor appears in public numbers: their login, unless they chose anonymous on /account
 PUBLIC_NAME = "CASE WHEN anonymous THEN 'Anonymous contributor' ELSE login END"
@@ -140,7 +141,7 @@ class Core:
     def _since(self, login, seconds, failed=False):
         sql = "SELECT COUNT(*) FROM submissions WHERE login = ? AND time > ?"
         if failed:
-            sql += " AND status NOT IN ('match', 'queued') AND near IS NULL"
+            sql += " AND status NOT IN ('match', 'queued') AND (near IS NULL OR status IN ('refused', 'error', 'hack'))"
         return self.store.one(sql, login, self.clock() - seconds)[0]
 
     # tools
@@ -216,6 +217,11 @@ class Core:
         room = self._tier(user)["claims"] - held
         if room <= 0:
             raise Refused(f"you hold {held} claims, your tier's limit: submit or give one up first")
+        if user["login"].startswith(GUEST):
+            room = min(room, GUEST_CLAIMS - self.store.one("SELECT COUNT(*) FROM claims WHERE login LIKE ?", GUEST + "%")[0])
+            if room <= 0:
+                raise Refused("guests hold all that guests may hold now: join with GitHub (claim.py join; your matches "
+                              "move along), or try again later")
         if route is not None and route not in ROUTES:
             raise Refused(f"no route {route!r}: one of {', '.join(ROUTES)}")
         wanted, rank = self._wanted(topic) if topic and not where else (None, {})
@@ -494,6 +500,10 @@ class Core:
         if left > EXTEND_WINDOW:
             raise Refused(f"{row['where']}: {int(left // 60)} minutes left; a claim may be extended in its "
                           f"last {EXTEND_WINDOW // 60} minutes")
+        since = self.store.one("SELECT since FROM claims WHERE place = ?", row["where"])[0]
+        if now - since > DAY and not self._since(user["login"], DAY):
+            raise Refused(f"{row['where']}: held for more than a day, and you sent nothing in that time: share your "
+                          "closest try (claim.py near) or give it up, so somebody else can go on")
         seconds = self._length(row)
         self.store.renew(row["where"], user["login"], now + seconds)
         if self.leases and row["band"] != PRACTICE:

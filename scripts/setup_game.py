@@ -257,4 +257,6 @@ def main(argv=None, root=ROOT, out=print):
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):         # a pipe on Windows may not know the é in a file's name
+        stream.reconfigure(errors="replace")
     sys.exit(main())

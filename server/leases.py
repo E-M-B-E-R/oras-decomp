@@ -66,6 +66,15 @@ class LocalLeases:
         finally:
             d.close()
 
+    def move(self, old, new):
+        """a guest joined with GitHub: what they hold here is held under the new name."""
+        d = self._db()
+        try:
+            with d:
+                d.execute("UPDATE claim SET agent = ? WHERE agent = ? AND version = ?", (AGENT + new, AGENT + old, self.version))
+        finally:
+            d.close()
+
     def drop(self, where, login):
         d = self._db()
         try:

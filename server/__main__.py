@@ -239,7 +239,9 @@ def main():
         core = build(store, verifier, derived=not a.no_derived)
         accounts = Accounts(core, None, github, public, os.environ.get("ORAS_SITE_URL", SITE))
         join = Join(store, github, account_url=public + "/account" if accounts.ready else None,
-                    guests=os.environ.get("ORAS_GUESTS", "1") != "0")
+                    guests=os.environ.get("ORAS_GUESTS", "1") != "0", leases=core.leases)
+        store.run("UPDATE submissions SET status = 'error', note = 'the server stopped while it checked this: send it again' "
+                  "WHERE status = 'queued'")
         accounts.join = join
         srv = make_server(core, join, a.host, a.port,
                           Path(__file__).with_name("TERMS.md"), trust_proxy=a.trust_proxy, accounts=accounts)
@@ -269,7 +271,7 @@ def main():
                     print(f"{n} functions open here are matched on master: not handed out", flush=True)
                 except (OSError, ValueError) as e:
                     print(f"the project's newest match list was not read ({e}); again in an hour", flush=True)
-                time.sleep(3600)
+                time.sleep(900)
         threading.Thread(target=newest, daemon=True).start()
         # the first live numbers take longest: work them out now, not while a visitor waits
         threading.Thread(target=core.stats, daemon=True).start()

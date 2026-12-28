@@ -45,6 +45,10 @@ class Hold(Exception):
     """why a submission waits for a person."""
 
 
+class Already(Exception):
+    """the project has this very source: only the note of it was missing."""
+
+
 def norm(where):
     module, _, addr = where.rpartition(":")
     addr = "0x%08X" % int(addr, 16)
@@ -104,6 +108,12 @@ def alone(path):
     return f
 
 
+# nobody sits here: git asks for nothing, opens no window, and gives up on a line that stands still
+QUIET_GIT = {"GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never",
+             "GIT_HTTP_LOW_SPEED_LIMIT": "1000", "GIT_HTTP_LOW_SPEED_TIME": "60"}
+MARKER = "build/server/integrating.json"        # there while files are placed and not yet committed
+
+
 class Integrator:
     def __init__(self, root, store, run=subprocess.run, clock=time.time, git="git", log=print):
         self.root, self.store, self._run, self.clock, self.git, self.log = Path(root), store, run, clock, git, log
@@ -112,7 +122,7 @@ class Integrator:
 
     def run(self, args, env=None):
         return self._run([str(a) for a in args], cwd=str(self.root), capture_output=True, text=True,
-                         env=dict(os.environ, GIT_TERMINAL_PROMPT="0", **(env or {})))
+                         env=dict(os.environ, **QUIET_GIT, **(env or {})))
 
     def verify(self, files, version=None):
         """{where: status} of the placed files, by scripts/runner.py verify (it reads set=)."""
@@ -132,6 +142,38 @@ class Integrator:
     def dirty(self, paths):
         r = self.run([self.git, "status", "--porcelain", "--", *paths])
         return r.stdout.strip()
+
+    def tracked(self, target):
+        return bool(self.run([self.git, "ls-files", "--", target.as_posix()]).stdout.strip())
+
+    def undo(self, targets, before=None):
+        """the ledgers as they were (before: {path: bytes}, or git's), the placed files gone."""
+        self.run([self.git, "reset", "-q", "--", *(t.as_posix() for t in targets),
+                  *(p for p in (*LEDGERS, STATUS) if (self.root / p).exists())])
+        for target in targets:
+            if not self.tracked(target):
+                (self.root / target).unlink(missing_ok=True)
+        if before is None:
+            self.run([self.git, "checkout", "HEAD", "--", *(p for p in (*LEDGERS, STATUS) if (self.root / p).exists())])
+        for p, raw in (before or {}).items():
+            (self.root / p).write_bytes(raw)
+        (self.root / MARKER).unlink(missing_ok=True)
+
+    def recover(self):
+        """a run that was killed half way (the PC went off) left its marker: put everything back."""
+        marker = self.root / MARKER
+        if marker.exists():
+            self.undo([Path(t) for t in json.loads(marker.read_text(encoding="utf-8"))])
+            self.log("put back what an interrupted run had left")
+
+    def push(self):
+        if (self.run([self.git, "rev-list", "--count", "HEAD", "--not", "--remotes=origin"]).stdout.strip() or "0") == "0":
+            return
+        # by name: a branch made here has no upstream, and a plain push refuses it
+        r = self.run([self.git, "push", "-u", "origin", "HEAD"])
+        if r.returncode:
+            raise SystemExit(f"push failed (the commit is kept, the next run pushes it):\n{r.stderr.strip()[-500:]}")
+        self.log("pushed")
 
     # planning
 
@@ -160,8 +202,12 @@ class Integrator:
         if marks != [row["place"]]:
             raise Hold("its source names other functions too" if row["place"] in marks else "its source does not name the function")
         target = placement(row["place"])
-        if (self.root / target).exists():
-            raise Hold(f"{target.as_posix()} exists already")
+        path = self.root / target
+        if path.exists():
+            if path.read_text(encoding="utf-8") != text:
+                raise Hold(f"{target.as_posix()} exists already")
+            if self.tracked(target):                    # committed, and the run ended before it was noted
+                raise Already(target.as_posix())
         return target, text
 
     def map_status(self):
@@ -174,6 +220,7 @@ class Integrator:
     # the job
 
     def integrate(self, limit=None, retry=False, commit=False, push=False):
+        self.recover()
         ledgers = [p for p in LEDGERS if (self.root / p).exists()]
         if self.dirty(ledgers + [STATUS]):
             raise SystemExit("a ledger or docs/status.md has changes that are not committed: commit or drop them first")
@@ -183,48 +230,64 @@ class Integrator:
                 raise SystemExit(f"--commit on {branch or 'no branch'}: use an integration branch; merging is the maintainer's")
         if retry:
             self.store.run("DELETE FROM held")
+        placed = self.place(retry, limit, ledgers, commit)
+        if commit and push:                             # also what an earlier run could not push
+            self.push()
+        return placed
+
+    def place(self, retry, limit, ledgers, commit):
         rows = self.waiting(retry)[:limit]
-        placed = []                                     # (row, target)
+        placed, texts = [], {}                          # (row, target), {target: source}
         for row in rows:
             try:
                 target, text = self.plan(row)
+            except Already as target:
+                self.done(row, str(target))
+                continue
             except Hold as why:
                 self.hold(row, str(why))
                 continue
-            path = self.root / target
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(text, encoding="utf-8", newline="\n")
             placed.append((row, target))
+            texts[target] = text
         if not placed:
             self.log(f"nothing to integrate ({len(rows)} waiting, all held)" if rows else "nothing to integrate")
             return []
-        placed = self.check_in_place(placed)
+        targets = [target for _, target in placed]
+        before = {p: (self.root / p).read_bytes() for p in (*ledgers, STATUS) if (self.root / p).exists()}
+        marker = self.root / MARKER
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text(json.dumps([t.as_posix() for t in targets]), encoding="utf-8")
+        try:
+            for target, text in texts.items():
+                (self.root / target).parent.mkdir(parents=True, exist_ok=True)
+                (self.root / target).write_text(text, encoding="utf-8", newline="\n")
+            placed = self.check_in_place(placed)
+            if placed:
+                self.record()
+                if (self.root / "orig" / OTHER).exists() and LEDGERS[1] in ledgers:
+                    self.record(OTHER)
+                problem = self.ledger_problem({p: before[p] for p in ledgers}, placed)
+                if problem:
+                    raise SystemExit(problem)
+                self.run([sys.executable, "-I", "scripts/status.py"])
+                if commit:
+                    self.commit(placed, ledgers)
+        except BaseException as e:
+            self.undo(targets, before)
+            if isinstance(e, SystemExit):
+                raise SystemExit(f"integration undone: {e}") from None
+            raise
+        for row, target in placed:
+            self.done(row, target.as_posix())
+        marker.unlink(missing_ok=True)
         if not placed:
             self.log("nothing passed the check in place")
-            return []
-        before = {p: (self.root / p).read_bytes() for p in ledgers}
-        try:
-            self.record()
-            if (self.root / "orig" / OTHER).exists() and LEDGERS[1] in ledgers:
-                self.record(OTHER)
-            problem = self.ledger_problem(before, placed)
-        except SystemExit as e:
-            problem = str(e)
-        if problem:
-            for p, raw in before.items():               # undo: the ledgers as they were, our files gone
-                (self.root / p).write_bytes(raw)
-            for _, target in placed:
-                (self.root / target).unlink(missing_ok=True)
-            raise SystemExit(f"integration undone: {problem}")
-        self.run([sys.executable, "-I", "scripts/status.py"])
-        now = self.clock()
-        for row, target in placed:
-            self.store.run("INSERT OR REPLACE INTO integrated VALUES (?, ?, ?)", row["place"], now, target.as_posix())
-            self.store.run("DELETE FROM held WHERE place = ?", row["place"])
-            self.log(f"integrated {row['place']}  {row['size']} B  {row['login']}  {target.as_posix()}")
-        if commit:
-            self.commit(placed, ledgers, push)
         return placed
+
+    def done(self, row, target):
+        self.store.run("INSERT OR REPLACE INTO integrated VALUES (?, ?, ?)", row["place"], self.clock(), target)
+        self.store.run("DELETE FROM held WHERE place = ?", row["place"])
+        self.log(f"integrated {row['place']}  {row['size']} B  {row['login']}  {target}")
 
     def check_in_place(self, placed):
         files = [t for _, t in placed]
@@ -262,7 +325,7 @@ class Integrator:
         self.store.run("INSERT OR REPLACE INTO held VALUES (?, ?, ?)", row["place"], why, self.clock())
         self.log(f"held {row['place']}  #{row['id']}  {row['login']}: {why}")
 
-    def commit(self, placed, ledgers, push):
+    def commit(self, placed, ledgers):
         paths = [t.as_posix() for _, t in placed] + ledgers + [STATUS]
         size = sum(row["size"] or 0 for row, _ in placed)
         lines = [f"Integrate {len(placed)} verified match{'es' if len(placed) != 1 else ''} ({size} B) from the claim server", ""]
@@ -275,7 +338,3 @@ class Integrator:
         if r.returncode:
             raise SystemExit(f"git commit failed:\n{r.stdout}\n{r.stderr}")
         self.log("committed " + self.run([self.git, "rev-parse", "--short", "HEAD"]).stdout.strip())
-        if push:
-            # by name: a branch made here has no upstream, and a plain push refuses it
-            r = self.run([self.git, "push", "-u", "origin", "HEAD"])
-            self.log("pushed" if r.returncode == 0 else f"push failed (the commit is kept):\n{r.stderr.strip()[-500:]}")

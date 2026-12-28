@@ -210,7 +210,8 @@ class Accounts:
         anonymous = bool(user is not None and user["anonymous"])
         board = "" if user is None else f"""<h2 id="leaderboard">Leaderboard</h2>
 <p>You are listed as <b>{'Anonymous contributor' if anonymous else escape(login)}</b>. The
-  <a href="{self.site}index.html#board-title">leaderboard</a> shows everyone with a verified match that counts.</p>
+  <a href="{self.site}index.html#board-title">leaderboard</a> shows everyone with a verified match that counts.
+  A change holds from now on: matches the project has already keep the name in its public history.</p>
 {self._form(session, '/account/anonymous', f'<input type="hidden" name="anonymous" value="{0 if anonymous else 1}">',
             'Show my login' if anonymous else 'List me anonymously')}"""
         return f"""<p class="eyebrow">Contributor terminal</p>

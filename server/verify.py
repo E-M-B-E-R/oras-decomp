@@ -4,6 +4,7 @@ nothing reaches src/ or a ledger). needs the maintainer's own copy of the game a
 compiler on this machine; the answer and its accept.patch stay under build/.
 """
 import secrets
+import shutil
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -68,8 +69,15 @@ class RunnerVerifier:
 
     def _verify(self, sid, where, answer):
         path = self.inbox / f"{sid:07d}.md"
-        path.write_text(answer.replace("\r\n", "\n"), encoding="utf-8", newline="\n")
         name = f"srv-{sid:07d}-{secrets.token_hex(3)}"      # never an earlier import's folder
+        got = self._judge(path, name, where, answer)
+        if got["status"] == "refused":          # not an answer: nothing of it is kept
+            path.unlink(missing_ok=True)
+            shutil.rmtree(self.imports / name, ignore_errors=True)
+        return got
+
+    def _judge(self, path, name, where, answer):
+        path.write_text(answer.replace("\r\n", "\n"), encoding="utf-8", newline="\n")
         try:
             doc, written, refused = self.runner.import_answer(path, name)
         except SystemExit as e:     # how the import says an answer is not one

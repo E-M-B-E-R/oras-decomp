@@ -430,7 +430,8 @@ python -I scripts/claim.py --server {server} join --guest
 
 The same two confirmations, no link and no code. Their matches count the same and are listed as
 Anonymous contributor; a guest holds up to 100 functions at once. If they join with GitHub later,
-from the same folder, everything they did gets their name.
+from the same folder, their count and level move along; what is in the project by then stays listed as
+Anonymous contributor.
 
 The server runs on a volunteer's PC, so it is not always up."""
 
