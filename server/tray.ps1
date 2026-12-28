@@ -39,6 +39,8 @@ Read-Settings
 $env:PYTHONUNBUFFERED = "1"          # the logs fill as it runs
 $env:PYTHONIOENCODING = "utf-8"
 
+$script:waitSince = $null                # since when verified matches wait
+
 $py = (Get-Command python -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
 if (-not $py) { $py = $env:ORAS_PYTHON }     # python that is not on PATH: its full path in ORAS_PYTHON
 if (-not $py) {
@@ -67,6 +69,9 @@ $script:checkNoted = [datetime]::MinValue
 $script:answered = Get-Date              # when the server last answered
 $script:asked = [datetime]::MinValue
 $script:silentNoted = $false
+$script:adding = $null                  # the integration run (nightly.cmd) while it goes on
+$script:addAgain = [datetime]::MinValue  # not before this
+$script:lookedForWork = [datetime]::MinValue
 $reportFile = Join-Path $serverDir "security.json"
 $CheckDays = 7                           # server/security.py MAX_AGE
 $WarnDays = 2                            # say so this long before it runs out, twice a day
@@ -213,6 +218,42 @@ function Test-Answers {
     }
 }
 
+# verified matches go into the project soon after, not only at night: nightly.cmd checks each one
+# again in both versions, commits and pushes. a run that fails is tried again an hour later
+function Add-Matches {
+    if ($script:adding) {
+        if (-not $script:adding.HasExited) { return }
+        $code = $script:adding.ExitCode
+        $script:adding = $null
+        $script:addAgain = (Get-Date).AddMinutes($(if ($code -eq 0) { 10 } else { 60 }))
+        Write-Trace "integration ended (exit $code), see nightly.log"
+        if ($code -ne 0) { Show-Note "Matches wait to be added" "Adding helpers' verified matches to the project did not work. Nothing is lost; it tries again in an hour. The log: build\server\nightly.log" "Warning" }
+    }
+    if (-not (Test-Running $script:server) -or (Get-Date) -lt $script:addAgain -or (Get-Date) -lt $script:lookedForWork.AddMinutes(2)) { return }
+    $script:lookedForWork = Get-Date
+    try {
+        $q = [Net.WebRequest]::Create("http://127.0.0.1:$Port/v1/stats")
+        $q.Timeout = 2000; $q.ReadWriteTimeout = 2000; $q.Proxy = $null
+        $answer = $q.GetResponse()
+        $text = (New-Object IO.StreamReader $answer.GetResponseStream()).ReadToEnd()
+        $answer.Close()
+    } catch { return }
+    if ($text -notmatch '"integration":\s*\{[^}]*"waiting":\s*([1-9]\d*)') { $script:waitSince = $null; return }
+    if (-not $script:waitSince) { $script:waitSince = Get-Date }          # let a batch come in first
+    if ((Get-Date) -lt $script:waitSince.AddMinutes(8)) { return }
+    $script:waitSince = $null
+    $psi = New-Object Diagnostics.ProcessStartInfo
+    $psi.FileName = "$env:SystemRoot\System32\cmd.exe"
+    $psi.Arguments = "/d /c `"`"$(Join-Path $PSScriptRoot 'nightly.cmd')`"`""
+    $psi.WorkingDirectory = $root
+    $psi.UseShellExecute = $false
+    $psi.CreateNoWindow = $true
+    $psi.EnvironmentVariables["ORAS_PYTHON"] = $py
+    foreach ($n in "ORAS_GITHUB_CLIENT_SECRET", "DISCORD_TOKEN") { $psi.EnvironmentVariables.Remove($n) }
+    $script:adding = [Diagnostics.Process]::Start($psi)
+    Write-Trace "integration started for $($Matches[1]) verified matches"
+}
+
 function New-Dot([string]$hex) {
     $b = New-Object Drawing.Bitmap 32, 32
     $g = [Drawing.Graphics]::FromImage($b)
@@ -232,6 +273,7 @@ $icons = @{ running = New-Dot "#2e9e5b"; stopped = New-Dot "#7a7f87"; checking =
 function Update-State {
     Test-Answers
     Show-CheckNote
+    Add-Matches
     # a finished security check: start again when it passed
     if ($script:check -and $script:check.HasExited) {
         $code = $script:check.ExitCode

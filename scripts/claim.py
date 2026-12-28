@@ -1,5 +1,8 @@
 """A contributor's side of the claim server (server/README.md): join, claim, check, submit.
 
+  python -I scripts/claim.py start                     run this first, every time: checks the setup, knows what you
+                                                       did last time, and says what to do next
+  python -I scripts/claim.py join --guest              without GitHub: nobody is named, up to 100 functions at once
   python -I scripts/claim.py join                      sign in through GitHub; keeps your key here
   python -I scripts/claim.py key                       keep a key a maintainer gave you (read from stdin)
   python -I scripts/claim.py whoami | bands | board
@@ -36,6 +39,7 @@ the text of your source is sent. Never put game bytes or disassembly in a reason
 """
 import argparse
 import csv
+import hashlib
 import json
 import os
 import re
@@ -50,6 +54,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / "build" / "claim"
+SITE = "https://lovinitvernon.github.io/oras-decomp/"
 WORKERS = min(4, os.cpu_count() or 1)
 DOWN = ("the claim server is not answering ({}: {}).\nThis is not your fault and your setup is fine: it runs on a "
         "volunteer's PC. Try again later, or ask on the project's Discord. Its state: "
@@ -301,7 +306,7 @@ def submit_all(c, a, check=None, sleep=time.sleep, out=print):
               "seconds": None if a.minutes is None else round(a.minutes * 60)}
     if len(a.source) > 1 and any(v is not None for v in report.values()):
         raise SystemExit("--minutes, --checks and tokens belong to one function: send that one alone, or leave them out")
-    good = 0
+    good = counted = 0
 
     def prepare(path):
         try:
@@ -329,35 +334,137 @@ def submit_all(c, a, check=None, sleep=time.sleep, out=print):
             out(f"{where}: {e}")
             continue
         good += got["status"] == "match"
+        counted += bool(got.get("counted"))
         write_log(c.state, "submit", where, got["status"], a.model)
         out(f"{where}: {got['status']}" + (f" ({got['note']})" if got.get("note") else "")
             + ("  counted" if got.get("counted") else "")
             + (f"  promoted to tier {got['promoted_to']}" if got.get("promoted_to") else ""))
     if len(a.source) > 1:
         out(f"{good} of {len(a.source)} verified")
+    if counted:
+        out(f"on the site within a minute, under Just verified: {SITE}")
     return 0 if good == len(a.source) else 1
 
 
-def join(c, out=print, sleep=time.sleep):
-    out("Joining records two confirmations under your GitHub login:")
+def join(c, out=print, sleep=time.sleep, guest=False):
+    out("Joining records two confirmations" + (":" if guest else " under your GitHub login:"))
     out("  1. you accept the contributor terms (GET /v1/terms on the server, server/TERMS.md here)")
     out("  2. you work only from your own copy of the game, and nothing of it leaves your machine")
     if input("Type yes to confirm both: ").strip().lower() != "yes":
         raise SystemExit("not joined")
+    if guest:
+        if c._read("key"):
+            raise SystemExit("this copy has a key already: python -I scripts/claim.py start")
+        c.keep(c.call("/v1/join/guest", {"accept_terms": True, "owns_copy": True}, auth=False)["key"])
+        out("joined without GitHub: the site lists your matches as Anonymous contributor. Your key is kept in "
+            "build/claim/key; it cannot be replaced, so keep that file. To get your name on them later, run join")
+        return
     started = c.call("/v1/join", {"accept_terms": True, "owns_copy": True}, auth=False)
     out(f"\nOpen {started['verification_uri']} and enter the code {started['user_code']}\n")
     while True:
         sleep(started.get("interval", 5) + 1)
         try:
-            got = c.call("/v1/join/poll", {"poll": started["poll"]}, auth=False)
+            got = c.call("/v1/join/poll", {"poll": started["poll"], **({"guest": c._read("key")} if c._read("key") else {})}, auth=False)
         except TooMany as e:            # asked too often: wait, the code stays valid
             sleep(min(e.after, 60))
             continue
         if got["status"] == "joined":
             c.keep(got["key"])
             where = c.state.relative_to(ROOT).as_posix() if c.state.is_relative_to(ROOT) else str(c.state)
-            out(f"joined as {got['login']}; the key is kept in {where}/key")
+            out(f"joined as {got['login']}; the key is kept in {where}/key"
+                + (f"; {got['moved']} matches you made as a guest are yours now" if got.get("moved") else ""))
             return
+
+
+def read_last(state):
+    """what this copy claimed last: {topic, count}, so nobody is asked again."""
+    path = Path(state) / "last.json"
+    try:
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    except ValueError:
+        return {}
+
+
+def keep_last(state, topic, count):
+    path = Path(state) / "last.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({k: v for k, v in (("topic", topic), ("count", count)) if v}) + "\n", encoding="utf-8")
+
+
+# the core of the work, short enough to print each time: a chat whose memory was shortened gets it
+# back with one command and reads no page again
+CARD = """the work in short (no need to read the guides again in this chat):
+  goal    C++ that ARM's armcc 4.1 build 1049 turns into exactly the game's bytes. the compiler judges, not you
+  loop    claim a batch > packet <where> > python -I tools/match.py show <where> > write build/work/<name>.cpp
+          > claim.py check <files> > claim.py submit <files> --model <you> > the next batch
+  file    one function; first line: //! <where> <symbol>; real types and names, members from include/
+  never   assembly, tables of machine code, volatile, goto, do/while(0), weak, #pragma or __declspec tricks, locals never
+          used, no-op operations, the same code in both arms of an if, a vtable set by hand, changes to shared headers
+  never   send or commit game files, disassembly or the compiler; nothing of them leaves this PC
+  stuck   after 8 checks: claim.py near <file> --why "what is left"; it costs nothing. then take another
+  report  after each batch, one line to your person: how many were verified, what is next. do not ask, go on"""
+
+
+def guide_changes(state):
+    """the guides that changed since this copy last looked, by name; notes them as seen."""
+    path = Path(state) / "guides.json"
+    try:
+        seen = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        seen = None
+    now = {n: hashlib.sha256((ROOT / n).read_bytes()).hexdigest() for n in ("site/agents.md", "AGENTS.md") if (ROOT / n).is_file()}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(now) + "\n", encoding="utf-8")
+    return [n for n, h in now.items() if seen is not None and seen.get(n) != h]
+
+
+def start(c, run=subprocess.run, out=print):
+    """0 with the next command to run; 2 when something only a person can do is missing."""
+    checked = c.state / "checked"               # a full check passed once: the quick one is enough from then on
+    cmd = [sys.executable, "-I", "scripts/doctor.py"] + (["--quick"] if checked.exists() else [])
+    r = run(cmd, cwd=str(ROOT), capture_output=True, text=True)
+    if r.returncode:
+        bad = [line for line in r.stdout.splitlines() if line.startswith(("FAIL", "      ->"))]
+        out("setup: not complete\n" + "\n".join(bad or [(r.stdout + r.stderr)[-1500:]]))
+        out("go on: agents.md step 2. Ask your person only for what is missing here")
+        return 2
+    checked.parent.mkdir(parents=True, exist_ok=True)
+    checked.write_text("", encoding="utf-8")
+    out("setup: ready (game files, compiler, tools)")
+    if not (os.environ.get("ORAS_KEY") or c._read("key")):
+        out("account: not joined yet\ngo on: agents.md step 3 (your person approves once)")
+        return 2
+    try:
+        me = c.call("/v1/whoami", {})
+    except SystemExit as e:
+        if str(e).startswith("refused (401)"):
+            out("account: the key here is no longer valid (a newer one replaces it)\ngo on: agents.md step 3")
+            return 2
+        raise
+    out(f"account: {me['login']}, tier {me['tier']}, {me['matches']} matches that count"
+        + (f"; next tier: {me['next_tier']}" if me.get("next_tier") else ""))
+    changed = guide_changes(c.state)
+    if changed:
+        out("changed since last time, look at them once: " + ", ".join(changed))
+    out(CARD)
+    auto, last, held = read_auto(c.state), read_last(c.state), me["claims"]
+    if last.get("topic"):
+        out(f"last time: {last['topic']}")
+    if auto:
+        out("background run: " + json.dumps(auto))
+    if held:
+        out(f"still yours: {len(held)}")
+        for h in held[:10]:
+            out(f"  {h['where']}  {h['minutes_left']} minutes left")
+        out("go on: finish these (packet, write, submit), or share or give them up")
+        return 0
+    count = 5 if me["tier"] == 0 else last.get("count") or 10
+    topic = last.get("topic") or "needed"
+    out("go on: python -I scripts/claim.py claim" + f" --topic {topic} --count {count}"
+        + ("   (practice first: five open the real work)" if me["tier"] == 0 else ""))
+    if auto:
+        out("or, for the background run: python -I scripts/claim.py next --usage <percent>")
+    return 0
 
 
 def show(doc, out=print):
@@ -368,7 +475,8 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--server")
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name in ("join", "key", "whoami", "status", "topics", "bands", "board", "log"):
+    sub.add_parser("join").add_argument("--guest", action="store_true", help="without GitHub; listed as Anonymous contributor")
+    for name in ("start", "key", "whoami", "status", "topics", "bands", "board", "log"):
         sub.add_parser(name)
     s = sub.add_parser("claim")
     s.add_argument("what", nargs="?")
@@ -405,8 +513,10 @@ def main(argv=None):
     a = p.parse_args(argv)
     c = Client(a.server)
 
+    if a.cmd == "start":
+        return start(c)
     if a.cmd == "join":
-        join(c)
+        join(c, guest=a.guest)
     elif a.cmd == "key":
         key = sys.stdin.readline().strip()
         if not key:
@@ -483,7 +593,10 @@ def main(argv=None):
             doc["topic"] = a.topic
         if a.count:
             doc["count"] = a.count
-        print_claims(c.call("/v1/claim", doc))
+        got = c.call("/v1/claim", doc)
+        if a.topic:
+            keep_last(c.state, a.topic, a.count)
+        print_claims(got)
     elif a.cmd == "packet":
         show(c.call("/v1/packet", {"where": a.where}))
     elif a.cmd == "submit":

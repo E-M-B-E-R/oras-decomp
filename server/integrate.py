@@ -26,6 +26,8 @@ import csv
 import json
 import os
 import re
+import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -55,6 +57,51 @@ def placement(where):
     if module:
         return Path("src", module, "unsorted", f"f_{module}_{addr[2:]}.cpp")
     return Path("src", "main", "unsorted", f"sub_{addr[2:]}.cpp")
+
+
+def backup(root, database, to, keep=14):
+    """one consistent copy of the server's database a day, and the source of every verified match
+    that is not in the project yet: nothing a helper did depends on one file. -> the copy."""
+    to = Path(to)
+    to.mkdir(parents=True, exist_ok=True)
+    new, final = to / "server.unfinished", to / f"server-{time.strftime('%Y-%m-%d')}.sqlite"
+    new.unlink(missing_ok=True)
+    src, dst = sqlite3.connect(f"{Path(database).as_uri()}?mode=ro", uri=True, timeout=60), sqlite3.connect(str(new))
+    try:
+        src.backup(dst)
+        if dst.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+            raise SystemExit("backup: the copy is damaged; the older ones are kept")
+        folders = [r[0] for r in dst.execute("SELECT s.folder FROM done d JOIN submissions s ON s.id = d.submission "
+                                             "WHERE s.folder IS NOT NULL AND d.place NOT IN (SELECT place FROM integrated)")]
+    finally:
+        src.close()
+        dst.close()
+    os.replace(new, final)
+    for folder in folders:
+        source, target = (Path(root) / folder).resolve(), to / "sources" / Path(folder).name
+        if source.is_dir() and Path(root).resolve() in source.parents and not target.exists():
+            shutil.copytree(source, target)
+    for old in sorted(to.glob("server-????-??-??.sqlite"))[:-keep]:
+        old.unlink()
+    return final
+
+
+def alone(path):
+    """a lock file held until the process ends, or None when another run holds it."""
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    f = open(path, "a+b")
+    try:
+        f.seek(0)
+        if os.name == "nt":
+            import msvcrt
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        f.close()
+        return None
+    return f
 
 
 class Integrator:
@@ -89,8 +136,8 @@ class Integrator:
     # planning
 
     def waiting(self, retry=False):
-        sql = ("SELECT d.place, d.login, s.id, s.size, s.folder, s.model FROM done d "
-               "JOIN submissions s ON s.id = d.submission "
+        sql = ("SELECT d.place, CASE WHEN u.anonymous THEN 'Anonymous contributor' ELSE d.login END AS login, s.id, s.size, s.folder, s.model FROM done d "
+               "JOIN submissions s ON s.id = d.submission LEFT JOIN users u ON u.login = d.login "
                "WHERE d.place NOT IN (SELECT place FROM integrated)")
         if not retry:
             sql += " AND d.place NOT IN (SELECT place FROM held)"
@@ -229,5 +276,6 @@ class Integrator:
             raise SystemExit(f"git commit failed:\n{r.stdout}\n{r.stderr}")
         self.log("committed " + self.run([self.git, "rev-parse", "--short", "HEAD"]).stdout.strip())
         if push:
-            r = self.run([self.git, "push"])
+            # by name: a branch made here has no upstream, and a plain push refuses it
+            r = self.run([self.git, "push", "-u", "origin", "HEAD"])
             self.log("pushed" if r.returncode == 0 else f"push failed (the commit is kept):\n{r.stderr.strip()[-500:]}")

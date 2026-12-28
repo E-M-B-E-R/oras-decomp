@@ -59,6 +59,8 @@ def main():
         sub.add_parser(name).add_argument("login")
     sub.add_parser("flags")
     sub.add_parser("accepted")
+    s = sub.add_parser("backup", help="a safe copy of the helpers' accounts, matches and sources")
+    s.add_argument("--to", default=os.environ.get("ORAS_BACKUP"), help="folder, best on another drive (default: ORAS_BACKUP)")
     s = sub.add_parser("blockers")
     s.add_argument("--limit", type=int, default=40)
     s.add_argument("--resolve", nargs=2, metavar=("KIND", "ENTITY"))
@@ -110,8 +112,15 @@ def main():
                            "ORDER BY d.time"):
             state = f"integrated: {r['target']}" if r["target"] else f"held: {r['why']}" if r["why"] else "waiting"
             print(f"{r['place']}  {r['size']} B  {r['login']}  #{r['id']}  {state}  ({r['folder']})")
+    elif a.cmd == "backup":
+        from .integrate import backup
+        print("backup: " + str(backup(ROOT, state / "server.sqlite", Path(a.to) if a.to else state / "backup")))
     elif a.cmd == "integrate":
-        from .integrate import Integrator
+        from .integrate import Integrator, alone
+        lock = alone(ROOT / "build" / "server" / "integrate.lock")
+        if lock is None:
+            print("another integration run is going on: nothing to do here")
+            return 0
         Integrator(ROOT, store, git=os.environ.get("ORAS_GIT", "git")).integrate(a.limit, a.retry, a.commit or a.push, a.push)
     elif a.cmd == "sandbox":
         sys.path.insert(0, str(ROOT / "tools"))
@@ -229,7 +238,8 @@ def main():
         github = GitHub(client, secret) if client else None
         core = build(store, verifier, derived=not a.no_derived)
         accounts = Accounts(core, None, github, public, os.environ.get("ORAS_SITE_URL", SITE))
-        join = Join(store, github, account_url=public + "/account" if accounts.ready else None)
+        join = Join(store, github, account_url=public + "/account" if accounts.ready else None,
+                    guests=os.environ.get("ORAS_GUESTS", "1") != "0")
         accounts.join = join
         srv = make_server(core, join, a.host, a.port,
                           Path(__file__).with_name("TERMS.md"), trust_proxy=a.trust_proxy, accounts=accounts)

@@ -51,8 +51,41 @@ class World:
         if args[1] == "commit":
             self.commits.append(args[args.index("-m") + 1])
         if args[1] == "push":
-            self.pushed = True
+            self.pushed = [a for a in args if a]
         return done()
+
+
+class LockTests(unittest.TestCase):
+    def test_two_runs_never_go_on_at_once(self):
+        from server.integrate import alone
+        with tempfile.TemporaryDirectory() as tmp:
+            first = alone(Path(tmp) / "x" / "l")
+            self.assertIsNone(alone(Path(tmp) / "x" / "l"))
+            first.close()
+            again = alone(Path(tmp) / "x" / "l")
+            self.assertIsNotNone(again)
+            again.close()
+
+
+class BackupTests(unittest.TestCase):
+    def test_accounts_and_waiting_sources_are_copied(self):
+        from server.integrate import backup
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "r"
+            (root / "imports/srv-1").mkdir(parents=True)
+            (root / "imports/srv-1/a.cpp").write_text("x")
+            store = Store(root / "s.sqlite")
+            store.new_key("ann", "t", True, 1)
+            store.run("INSERT INTO submissions (id, login, place, time, status, folder) VALUES (1, 'ann', '0x1', 1, 'match', 'imports/srv-1')")
+            store.run("INSERT INTO done (place, login, submission, time) VALUES ('0x1', 'ann', 1, 1)")
+            to = Path(tmp) / "b"
+            for _ in range(2):
+                made = backup(root, root / "s.sqlite", to)
+            copy = Store(made)
+            self.assertIsNotNone(copy.user("ann"))
+            self.assertEqual((to / "sources/srv-1/a.cpp").read_text(), "x")
+            for s in (copy, store):
+                s.db.close()
 
 
 class IntegrateTests(unittest.TestCase):
@@ -104,7 +137,7 @@ class IntegrateTests(unittest.TestCase):
         self.assertEqual(self.store.one("SELECT target FROM integrated WHERE place = 'DllX:0x00000180'")[0],
                          "src/DllX/unsorted/f_DllX_00000180.cpp")
         self.assertIn("by bob", self.world.commits[0])
-        self.assertTrue(self.world.pushed)
+        self.assertEqual(self.world.pushed[1:], ["push", "-u", "origin", "HEAD"])     # a new branch has no upstream
         self.assertEqual(self.job.integrate(), [])          # nothing twice
 
     def test_what_fails_in_place_is_removed_and_held(self):

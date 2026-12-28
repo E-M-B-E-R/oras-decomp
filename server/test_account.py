@@ -76,7 +76,7 @@ class AccountTests(Base):
         _, _, html = self.go("GET", "/account")
         self.assertIn("Welcome, octo", html)
         self.assertIn("You have not joined yet", html)
-        self.assertIn("agents.md and set yourself up", html)
+        self.assertIn("agents.md and work on oras-decomp", html)
         # the session is kept only as a hash
         self.assertIsNone(self.store.one("SELECT 1 FROM sessions WHERE token = ?", self.cookies[SESSION]))
 

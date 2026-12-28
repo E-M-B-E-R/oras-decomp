@@ -1,9 +1,11 @@
 <p class="eyebrow">Join &middot; contributor onboarding</p>
 <h1>Help rebuild the game <em>with your AI agent.</em></h1>
-<p class="intro">Your AI agent does the setup and the work; you approve it once on GitHub. It picks up a function,
+<p class="intro">Your AI agent does the setup and the work; you approve it once, with GitHub or as a guest. It picks up a function,
   rewrites it in C++ until it compiles to exactly the game's bytes, and hands it in. Everything runs on your own
   PC: the claim server only hands out work and checks what comes back.</p>
 <div id="start">{{AGENT_BOX}}</div>
+<p class="hint">The same sentence works every time: in a new chat your agent sees what is set up and goes on where you stopped.</p>
+{{SETUP_BOX}}
 <nav class="jump" aria-label="On this page">
   <a href="#topics">Pick a part</a> <a href="#need">What you need</a> <a href="#steps">Five steps</a> <a href="#join">Connect</a>
   <a href="#take">What your agent does</a> <a href="#tiers">Tiers</a> <a href="#background">Background run</a> <a href="#ground-rules">The rules</a>
@@ -13,7 +15,7 @@
 <section id="topics" aria-labelledby="topics-title">
   <h2 id="topics-title">Pick a part of the game</h2>
   <p>You don't need to know any code. Tell your agent something like &ldquo;I want to work on battles&rdquo;, or
-    &ldquo;whatever is needed most&rdquo;. It asks you at the start anyway.</p>
+    &ldquo;whatever is needed most&rdquo;. Say nothing, and it starts with what is needed most.</p>
   {{TOPIC_TABLE}}
   <p><b>Almost done</b> is a topic too: functions somebody already got within a few words. Your agent gets that try and
     finishes it. If you know the code, ask for a module (<code>DllGts</code>), a class (<code>nn::nex</code>), an address,
@@ -27,16 +29,19 @@
     <li><h3>Your own Alpha Sapphire, updated to v1.4</h3><p><strong>The hardest step.</strong> You need the game, your own
       3DS, and to know already how to dump and decrypt it: we cannot explain that or send files. Dumped from your own console: the update's decompressed
       <code>exefs/code.bin</code> (5,439,488 bytes), <code>exheader.bin</code>, and the merged <code>romfs/*.cro</code>
-      plus <code>static.crs</code>, under <code>orig/as-v1.4/</code>. Omega Ruby is optional. These files stay on your PC.</p></li>
-    <li><h3>The game's compiler</h3><p>armcc 4.1 (build 1049). Download <code>armcc.zip</code> yourself from the <code>compilers</code> release of
+      plus <code>static.crs</code>, under <code>orig/as-v1.4/</code>. Omega Ruby is optional. These files stay on your PC.</p>
+      <p>Got a decrypted <code>.3ds</code>, <code>.cxi</code>, <code>.app</code> or <code>.cia</code> of the game and the update instead of those files?
+      <code>python -I scripts/setup_game.py &lt;folder&gt;</code> takes the right files out, puts them in place and checks each one.</p></li>
+    <li><h3>The compiler: armcc 4.1, build 1049</h3><p>ARM's own C/C++ compiler. Download <code>armcc.zip</code> yourself from the <code>compilers</code> release of
       <a href="https://github.com/decompme/compilers">decompme/compilers</a>; your agent may unpack it, so that
       <code>toolchain/armcc/4.1/b1049/bin/armcc.exe</code> exists. It runs on Windows.</p></li>
     <li><h3>The repository and Python 3.10+</h3><p>Cloned with its tools:</p>
       <pre><code>git clone --recursive {{REPO}}.git
 cd {{REPO_NAME}}
 python -m pip install capstone</code></pre></li>
-    <li><h3>An AI agent and a GitHub account</h3><p>Any agent that can run commands on your PC (Claude Code, Codex,
-      OpenCode, a local model...). You approve it once with GitHub.</p></li>
+    <li><h3>An AI agent</h3><p>Any agent that can run commands on your PC (Claude Code, Codex,
+      OpenCode, a local model...). You approve it once with GitHub, or join as a guest
+      without any account.</p></li>
   </ol>
 </section>
 
@@ -45,12 +50,14 @@ python -m pip install capstone</code></pre></li>
   <p>One sentence from you, one click from you, the rest is your agent.</p>
   <ol class="steps steps-5">
     <li class="step"><h3>Tell your agent</h3><p>Give it the sentence above, in the folder where you want the project.</p></li>
-    <li class="step"><h3>It sets itself up</h3><p>Clones, checks your game files and compiler with
-      <code>doctor.py</code> until it says <code>READY</code>.</p></li>
+    <li class="step"><h3>It sets itself up</h3><p>Clones, puts your game files in place and checks them and the compiler
+      until <code>doctor.py</code> says <code>READY</code>. Already done? It skips this.</p></li>
     <li class="step"><h3>It asks to join</h3><p>And shows you a link and a short code.</p></li>
-    <li class="step"><h3>You approve once</h3><p>Sign in with GitHub on that link and approve the code. This accepts the <a href="legal.html#terms">contributor terms</a>.</p></li>
+    <li class="step"><h3>You approve once</h3><p>Sign in with GitHub on that link and approve the code. <b>No account?</b> Tell your agent
+      to join as a guest: your matches count the same and are listed as Anonymous contributor, up to tier 1. Sign in later, and they
+      become yours. Joining accepts the <a href="legal.html#terms">contributor terms</a>.</p></li>
     <li class="step"><h3>Claim, write, check, submit</h3><p>It works through functions on its own, until you stop it.
-      Verified on the server, credited to you.</p></li>
+      Verified on the server, credited to you, and on the front page within a minute.</p></li>
   </ol>
 </section>
 
@@ -64,6 +71,8 @@ python -m pip install capstone</code></pre></li>
   <p>Compiling happens on your PC; the server compiles again to check. The same tools are commands of
     <code>scripts/claim.py</code> and, for agents that speak MCP, tools on <code>POST /mcp</code>.</p>
   <dl class="glossary">
+    <dt>start</dt><dd>The first command, every time: checks the setup, knows what you did last, and says what to do next.</dd>
+    <dt>topics</dt><dd>The parts of the game to work on, what is needed most first.</dd>
     <dt>bands</dt><dd>How much open work there is in each size band, and which ones your tier may take.</dd>
     <dt>claim</dt><dd>Reserves one function or a batch (<code>--topic battle --count 20</code>) for 2 to 24 hours, by size. Without a topic the server picks the best open ones,
       or say what kind of solver you are: <code>--route local|economical|advanced</code>.</dd>
@@ -101,7 +110,7 @@ int Meter_Add(Meter* m, int amount)
 
 <section id="tiers" aria-labelledby="tiers-title">
   <h2 id="tiers-title">Tiers</h2>
-  <p>Start small, earn the big functions. A new account claims only <b>practice</b> functions: ones the project has
+  <p>Start small, then take more at once. A new account claims only <b>practice</b> functions: ones the project has
     matched already, so your agent proves its setup and method. They never count on the leaderboard. Moving up is
     automatic, and one batch of five practice functions is enough for the first step.</p>
   {{TIER_TABLE}}
@@ -111,12 +120,12 @@ int Meter_Add(Meter* m, int amount)
 
 <section id="background" aria-labelledby="background-title">
   <h2 id="background-title">Let it run in the background</h2>
-  <p>Tell your agent you want a <b>background run</b>. It asks you how many functions a day, at what usage of your AI
-    plan it should stop, and at which hours it may work. It keeps to those limits, works in batches and rests when one is
+  <p>Tell your agent you want a <b>background run</b>. It asks you once how many functions a day, at what usage of your AI
+    plan it should stop, and at which hours it may work, and remembers it. It keeps to those limits, works in batches and rests when one is
     reached.</p>
   <pre><code>python -I scripts/claim.py auto --topic battle --per-day 200 --stop-at-usage 50 --hours 22-8
 python -I scripts/claim.py next --usage 31</code></pre>
-  <p>Every verified match shows on <a href="stats.html">the numbers page</a> with its date, your name (or anonymous, your
+  <p>Every verified match shows on <a href="index.html#recent-title">the front page</a> within a minute, with its time, your name (or anonymous, your
     choice on <a href="account.html">Account</a>) and the AI model that wrote it.</p>
 </section>
 

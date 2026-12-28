@@ -18,6 +18,7 @@ import time
 from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import credits
 import report
 
 ROOT = report.ROOT
@@ -139,10 +140,11 @@ def topic_table():
     for t in topics():
         mark = f' <span class="needed">needed {t["needed"]}</span>' if t["needed"] is not None else ""
         rows.append(f'<tr><th scope="row">{escape(t["name"])}{mark}</th><td>{escape(t["what"] or "")}</td>'
-                    f'<td>{t["open"]:,}</td><td>{t["done_percent"] or 0:.0f}%</td><td><code>{escape(t["id"])}</code></td></tr>')
+                    f'<td><code>{escape(t["id"])}</code></td></tr>')
     return ('<div class="table-wrap panel"><table class="topic-table"><thead><tr><th scope="col">Part of the game</th>'
-            '<th scope="col">What it is</th><th scope="col">Functions open</th><th scope="col">Done</th>'
-            f'<th scope="col">Topic</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>')
+            '<th scope="col">What it is</th><th scope="col">Topic</th></tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table></div>'
+            '<p class="hint">How much of each is open, free and almost done: <a href="stats.html#topics-title">live, on Statistics</a>.</p>')
 
 
 def topic_list():
@@ -153,11 +155,21 @@ def topic_list():
 
 def agent_box(repository):
     """the one sentence a person gives their agent, with a copy button (progress.js)."""
-    sentence = escape(f"Read {site_url(repository)}agents.md and set yourself up to contribute to oras-decomp. "
-                      "Ask me its questions first, then work in batches.")
+    sentence = escape(f"Read {site_url(repository)}agents.md and work on oras-decomp for me. "
+                      "Check what is already set up, and ask me only for what is missing.")
     return ('<div class="agent-box"><p class="eyebrow">Tell your AI agent</p>'
             f'<p class="agent-line"><code id="agent-sentence">{sentence}</code>'
             '<button type="button" class="copy" data-copy="agent-sentence">Copy</button></p></div>')
+
+
+def setup_box(repository):
+    """the sentence for someone who has the game and the update but not the project's folders."""
+    sentence = escape(f"Read {site_url(repository)}agents.md and set up oras-decomp for me. My own Alpha Sapphire and its "
+                      "v1.4 update, already decrypted, are in this folder: PUT YOUR FOLDER HERE. Put the files in place "
+                      "with scripts/setup_game.py, check them with scripts/doctor.py, and then start.")
+    return ('<div class="agent-box"><p class="eyebrow">You have the game and the update, but nothing is set up</p>'
+            f'<p class="agent-line"><code id="setup-sentence">{sentence}</code>'
+            '<button type="button" class="copy" data-copy="setup-sentence">Copy</button></p></div>')
 
 
 def share_of(part, total):
@@ -544,6 +556,7 @@ def render(progress, repository, server="", history=None):
         "VERSION_CARDS": version_cards(progress["versions"]),
         "HEADLINE": headline(progress["versions"]),
         "AGENT_BOX": agent_box(repository),
+        "SETUP_BOX": setup_box(repository),
         "TOPIC_TABLE": topic_table(),
         "TIER_TABLE": tier_table(),
         "ACCOUNT_BUTTON": account_button(escape(server_url(server), quote=True)),
@@ -663,6 +676,11 @@ def main():
     stats = snapshot(args.server)
     if stats:
         (out / "stats.json").write_text(json.dumps(stats) + "\n", encoding="utf-8")
+    credit = credits.credits(ROOT)
+    if credit is None:
+        print("credits skipped: this clone has no whole history", file=sys.stderr)
+    else:
+        (out / "credits.json").write_text(json.dumps(credit) + "\n", encoding="utf-8")
     for name, data in (("progress.json", progress), ("history.json", history)):
         (out / name).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     (out / ".nojekyll").touch()

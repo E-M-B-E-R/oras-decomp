@@ -24,6 +24,7 @@ from . import guard
 from .context import problems
 from .route import CATEGORY, ROUTES, Router, blocker_of
 from .leases import distance
+from .store import GUEST
 from .topics import ALMOST, NEAR, NEEDED, Topics
 from .work import BANDS, PRACTICE
 
@@ -43,6 +44,8 @@ TIERS = {
     2: {"claims": 300, "submissions": 5000, "failures": 1500, "bands": None},
     3: {"claims": 1000, "submissions": 10000, "failures": 3000, "bands": None},
 }
+GUEST_TIER = 1                          # an account without GitHub goes up to here
+
 # how a contributor appears in public numbers: their login, unless they chose anonymous on /account
 PUBLIC_NAME = "CASE WHEN anonymous THEN 'Anonymous contributor' ELSE login END"
 PRACTICE_TO_PROMOTE = 5                 # verified practice matches: tier 0 -> 1
@@ -54,6 +57,31 @@ PATH = re.compile(r'"[^"]*",\s*line \d+:\s*')     # a compiler note's file and l
 
 class Refused(Exception):
     """the caller asked for something they may not have; the message is for their agent."""
+
+
+FRESH = (f"SELECT d.place, u.size, date(d.time, 'unixepoch') AS day, COALESCE(u.model, 'unknown') AS model, "
+         f"{PUBLIC_NAME.replace('anonymous', 'p.anonymous').replace('ELSE login', 'ELSE d.login')} AS login "
+         "FROM done d JOIN submissions u ON u.id = d.submission LEFT JOIN users p ON p.login = d.login")
+
+
+def tally(rows, key):
+    got = {}
+    for r in rows:
+        n, b = got.get(r[key], (0, 0))
+        got[r[key]] = (n + 1, b + (r["size"] or 0))
+    return [{key: k, "functions": n, "bytes": b} for k, (n, b) in got.items()]
+
+
+# the newest verified matches; waiting: verified, integrated: checked again in both versions
+RECENT = (
+    "SELECT d.place AS place, u.size AS size, "
+    "CASE WHEN p.anonymous THEN 'Anonymous contributor' ELSE d.login END AS login, "
+    "COALESCE(u.model, 'unknown') AS model, "
+    "d.time AS time, CASE WHEN i.place IS NOT NULL THEN 'integrated' WHEN h.place IS NOT NULL THEN 'held' "
+    "ELSE 'waiting' END AS state FROM done d JOIN submissions u ON u.id = d.submission "
+    "LEFT JOIN users p ON p.login = d.login "
+    "LEFT JOIN integrated i ON i.place = d.place LEFT JOIN held h ON h.place = d.place "
+    "ORDER BY d.time DESC LIMIT 25")
 
 
 class Core:
@@ -133,6 +161,8 @@ class Core:
     def _next_tier(self, user):
         if user["tier"] == 0:
             return f"{PRACTICE_TO_PROMOTE - user['practice']} more verified practice matches"
+        if user["login"].startswith(GUEST) and user["tier"] >= GUEST_TIER:
+            return "join with GitHub (claim.py join): your matches move along"
         need = MATCHES_FOR.get(user["tier"] + 1)
         return f"{need - user['matches']} more verified matches" if need else None
 
@@ -154,7 +184,8 @@ class Core:
         at, got = self._topics
         if not at or self.clock() - at > 60:
             taken = self.store.taken(self.clock()) | set(self._local()) | self.work.elsewhere | self.work.broken
-            got = self.topics.summary(self.work.open.keys() - self.work.elsewhere, self.work.open.keys() - taken, self.near)
+            done = {r[0] for r in self.store.all("SELECT place FROM done")}       # counted at once, not when merged
+            got = self.topics.summary(self.work.open.keys() - self.work.elsewhere - done, self.work.open.keys() - taken, self.near)
             self._topics = (self.clock(), got)
         return {"topics": got, "needed_now": [t["id"] for t in got if t["needed"] is not None],
                 "almost_done": {"id": NEAR, "functions": sum(
@@ -432,6 +463,8 @@ class Core:
             tier = 1
         while MATCHES_FOR.get(tier + 1) and tier >= 1 and u["matches"] >= MATCHES_FOR[tier + 1]:
             tier += 1
+        if login.startswith(GUEST):
+            tier = min(tier, max(GUEST_TIER, u["tier"]))
         if tier == u["tier"]:
             return None
         self.store.run("UPDATE users SET tier = ? WHERE login = ?", tier, login)
@@ -727,9 +760,16 @@ class Core:
     def stats(self):
         s, now = self.store, self.clock()
         board = self.scoreboard()
+        fresh = [dict(r) for r in s.all(FRESH) if r["place"] not in self.work.public]
+        recent = [dict(r) for r in s.all(RECENT)]
+        for r in recent:
+            r["state"] = "project" if r["place"] in self.work.public else r["state"]
         failures, rates = self.router.failures(s), self.router.rates(s)
         last = s.one("SELECT MAX(time) FROM submissions WHERE status = 'match' AND practice = 0")[0]
         board.update({
+            "fresh": {"functions": len(fresh), "bytes": sum(r["size"] or 0 for r in fresh),    # verified, not on master yet
+                      **{f"by_{k}": tally(fresh, k) for k in ("login", "model", "day")}},
+            "claims_by_project": len(set(self._local()) - s.taken(now)),    # held by the maintainers' own agents
             "generated": now,
             "by_model": [dict(r, rate=round(r["matches"] / r["submissions"], 3) if r["submissions"] else None)
                          for r in s.all(
@@ -741,15 +781,7 @@ class Core:
             "by_route": [{"route": r, "band": b, "submissions": n, "matches": m, "rate": round(m / n, 3)}
                          for (r, b), (n, m) in sorted(rates.items())],
             "open_by_route": self.router.breakdown(failures, rates, s.taken(now)),
-            "recent": [dict(r) for r in s.all(
-                "SELECT d.place AS place, u.size AS size, "
-                "CASE WHEN p.anonymous THEN 'Anonymous contributor' ELSE d.login END AS login, "
-                "COALESCE(u.model, 'unknown') AS model, "
-                "d.time AS time, CASE WHEN i.place IS NOT NULL THEN 'integrated' WHEN h.place IS NOT NULL THEN 'held' "
-                "ELSE 'waiting' END AS state FROM done d JOIN submissions u ON u.id = d.submission "
-                "LEFT JOIN users p ON p.login = d.login "
-                "LEFT JOIN integrated i ON i.place = d.place LEFT JOIN held h ON h.place = d.place "
-                "ORDER BY d.time DESC LIMIT 25")],
+            "recent": recent,
             "integration": {r[0]: r[1] for r in s.all(
                 "SELECT 'integrated', COUNT(*) FROM integrated UNION ALL SELECT 'held', COUNT(*) FROM held "
                 "UNION ALL SELECT 'waiting', COUNT(*) FROM done WHERE place NOT IN (SELECT place FROM integrated) "

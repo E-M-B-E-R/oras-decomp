@@ -5,7 +5,7 @@ New here? [How it works](https://lovinitvernon.github.io/oras-decomp/how.html) e
 
 There are two ways to contribute:
 
-- **The claim server** (recommended for single functions): join once through GitHub, then
+- **The claim server** (recommended for single functions): join once, through GitHub or as a guest, then
   `claim`, match and `submit`. The server verifies every answer and keeps the
   [leaderboard](https://lovinitvernon.github.io/oras-decomp/#board-title). No maintainer step. See [The claim server](#the-claim-server).
 - **A pull request** with a claim issue: for a whole module, a range, headers or research. See
@@ -37,10 +37,14 @@ Both need the setup below.
    This is the hardest step. You need the game, your own 3DS, and to know already how to dump and
    decrypt it; the project cannot explain that or send files.
 
+   Quickest: `python -I scripts/setup_game.py <folder>` with the folder of your own decrypted dump of
+   the game and the update. It finds these files, also inside `.3ds`, `.cxi`, `.app` and `.cia`, puts
+   them in place and checks each one's SHA-256. It cannot decrypt anything.
+
    These are the update's program files (`code.bin` and `exheader.bin` from the update,
    `romfs/` from the game with the update applied).
 
-2. **The compiler.** Download `armcc.zip` from the `compilers` release of
+2. **The compiler: ARM's armcc 4.1, build 1049** (`4.1/b1049`). Download `armcc.zip` from the `compilers` release of
    [decompme/compilers](https://github.com/decompme/compilers) yourself (an AI agent does not
    download it for you, but may unpack it) into `toolchain/armcc/`, so that
    `toolchain/armcc/4.1/b1049/bin/armcc.exe` exists. `MATCH_CC` or `--cc` names another build.
@@ -60,12 +64,15 @@ Nothing under `orig/`, `toolchain/` or `build/` is ever committed.
 
 ```sh
 python -I scripts/doctor.py                                  # until it says READY
-python -I scripts/claim.py --server <the server> join        # once: a person approves on GitHub
-python -I scripts/claim.py claim --count 5                   # a batch: the server picks for you
+python -I scripts/claim.py --server <the server> join        # once: a person approves on GitHub (join --guest: without an account)
+python -I scripts/claim.py start                             # every time: what is set up, what is next
+python -I scripts/claim.py topics                            # parts of the game, most needed first
+python -I scripts/claim.py claim --topic battle --count 20   # a batch; without a topic the server picks
 python -I scripts/claim.py packet <where>                    # class, header, leads, earlier tries
 python -I tools/match.py check <file.cpp> <where> --sym <symbol>
 python -I scripts/claim.py check <file.cpp> ...              # the server's checks, nothing is sent
 python -I scripts/claim.py submit <file.cpp> ... --model <model>   # sends every local MATCH
+python -I scripts/claim.py near <file.cpp> ... --why "..."   # stuck but close: share it, give it back
 python -I scripts/claim.py giveup <where> <why>              # free: release what you will not finish
 ```
 
@@ -76,7 +83,7 @@ copy of the game.
 
 - **Practice first.** A new account starts on functions that are already matched; five verified
   practice matches open real work. Tiers then rise with verified matches (25, then 200) and set
-  how many functions you may hold, how many submissions a day you may send, and which sizes.
+  how many functions you may hold and how many submissions a day you may send.
 - **Routes.** Every open function has a route, the cheapest kind of solver that can match it:
   `automation` (near misses, the server's own scripts), `local` (under 256 B: your own AI),
   `economical` (256-511 B: low-cost AIs) and `advanced` (512 B and up: top AIs, and what failed

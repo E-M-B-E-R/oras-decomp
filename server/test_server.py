@@ -167,6 +167,17 @@ class WorkTests(Base):
             for c in t["classes"]:
                 self.assertTrue(any(k.startswith(c) for _, k, _ in work.facts.values()), c)
 
+    def test_a_verified_match_shows_at_once_and_where_it_is(self):
+        self.user("ann", tier=1)
+        where = "0x00100040"
+        self.core.claim(self.u(), where=where)
+        self.core.submit(self.u(), where, "x")
+        s = self.core.stats()
+        self.assertEqual((s["fresh"]["functions"], s["recent"][0]["state"]), (1, "waiting"))
+        self.core.work.refresh(f"where,source\n{where},a.cpp\n")
+        s = self.core.stats()
+        self.assertEqual((s["fresh"]["functions"], s["recent"][0]["state"]), (0, "project"))
+
     def test_a_close_try_is_shared_and_never_a_strike(self):
         self.user("ann", tier=1)
         self.user("bob", tier=1)
@@ -385,6 +396,36 @@ class JoinTests(Base):
         with self.assertRaises(Refused):
             join.poll(started["poll"])
         self.assertNotIn(done["key"], [str(v) for r in self.store.all("SELECT * FROM users") for v in tuple(r)])
+
+    def test_a_guest_joins_without_github_and_can_get_a_name_later(self):
+        gh = FakeGitHub()
+        join = Join(self.store, gh, self.clock)
+        with self.assertRaises(Refused):
+            join.guest(accept_terms=True)
+        got = join.guest(accept_terms=True, owns_copy=True)
+        guest = self.store.user_of(got["key"])
+        self.assertTrue(guest["anonymous"])
+        self.store.run("UPDATE users SET tier = 1, practice = 5 WHERE login = ?", guest["login"])
+        where = "0x00100040"
+        self.core.claim(self.store.user(guest["login"]), where=where)
+        self.core.submit(self.store.user(guest["login"]), where, "x")
+        s = self.core.stats()
+        self.assertEqual((s["leaderboard"][0]["login"], s["recent"][0]["login"], s["fresh"]["by_login"][0]["login"]),
+                         ("Anonymous contributor",) * 3)
+        self.assertNotIn("guest~", json.dumps(s))
+        self.store.run("UPDATE users SET matches = 500 WHERE login = ?", guest["login"])
+        self.assertIsNone(self.core._promote(guest["login"]))           # no higher without GitHub
+        self.assertIn("GitHub", self.core.whoami(self.store.user(guest["login"]))["next_tier"])
+        started = join.start(accept_terms=True, owns_copy=True)
+        gh.approved = True
+        self.clock.now += 6
+        done = join.poll(started["poll"], guest=got["key"])
+        self.assertEqual((done["login"], done["moved"], self.store.user("octo")["matches"]), ("octo", 500, 500))
+        self.assertIsNone(self.store.user_of(got["key"]))
+        self.assertEqual(self.store.one("SELECT login FROM done")[0], "octo")
+        self.assertEqual(self.store.adopt(done["key"], "ann"), 0)       # only a guest's work moves
+        with self.assertRaises(Refused):
+            Join(self.store, gh, self.clock, guests=False).guest(True, True)
 
     def test_joining_is_closed_without_a_github_app(self):
         with self.assertRaises(Refused):

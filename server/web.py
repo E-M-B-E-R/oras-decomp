@@ -4,7 +4,7 @@
            GET  /v1/scoreboard, /v1/stats, /v1/blockers, /v1/terms, /v1/tools, /healthz
                                                                      (no key; the public numbers
                                                                       may be read from any site)
-           POST /v1/join, /v1/join/poll                              (no key: how to get one)
+           POST /v1/join, /v1/join/poll, /v1/join/guest                              (no key: how to get one)
     MCP    POST /mcp, JSON-RPC 2.0 (initialize, tools/list, tools/call), the same key
     HTML   /account: a person signs in with GitHub and sees their dashboard (server/account.py)
 
@@ -106,13 +106,14 @@ class Bucket:
 
 class Limits:
     """per-address limits. requests: every request; join: POST /v1/join; poll: POST /v1/join/poll
+    guest: POST /v1/join/guest (three at once, then one an hour)
     (claim.py asks every 6 s while a person approves on GitHub, so it has room for that); badkey:
     requests with a key nobody has (or a blocked one): `ban_after` of them shut the address out
     for `ban_seconds`. -> None when allowed, else seconds to wait."""
 
-    def __init__(self, requests=(120, 60), join=(6, 3), poll=(20, 5), badkey=(10, 10), ban_seconds=600,
+    def __init__(self, requests=(120, 60), join=(6, 3), poll=(20, 5), badkey=(10, 10), guest=(1 / 60, 3), ban_seconds=600,
                  clock=time.monotonic):
-        self.rules = {"requests": requests, "join": join, "poll": poll, "badkey": badkey}
+        self.rules = {"requests": requests, "join": join, "poll": poll, "badkey": badkey, "guest": guest}
         self.ban_seconds, self.clock = ban_seconds, clock
         self.buckets, self.banned = {}, {}
         self.lock = threading.Lock()
@@ -270,7 +271,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = self.path.split("?", 1)[0]
         if self._limited("requests") or (path == "/v1/join" and self._limited("join")) \
-                or (path == "/v1/join/poll" and self._limited("poll")):
+                or (path == "/v1/join/poll" and self._limited("poll")) \
+                or (path == "/v1/join/guest" and self._limited("guest")):
             return
         if path.startswith("/account/"):
             return self._account("POST")
@@ -283,11 +285,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(404, {"error": "not here: GET /v1/tools lists what is"})
         name = path[4:]
         try:
-            if name in ("join", "join/poll"):
+            if name in ("join", "join/poll", "join/guest"):
                 if not isinstance(doc, dict):
                     raise Refused("the arguments are a JSON object")
-                fn = self.join.start if name == "join" else self.join.poll
-                keys = ("accept_terms", "owns_copy") if name == "join" else ("poll",)
+                fn = {"join": self.join.start, "join/poll": self.join.poll, "join/guest": self.join.guest}[name]
+                keys = ("poll", "guest") if name == "join/poll" else ("accept_terms", "owns_copy")
                 return self._send(200, fn(**{k: doc[k] for k in keys if k in doc}))
             if name not in TOOLS:
                 return self._send(404, {"error": f"no tool {name!r}: GET /v1/tools"})

@@ -94,7 +94,7 @@ class SiteTests(unittest.TestCase):
 
     def test_front_page_is_three_numbers_and_one_sentence(self):
         index = site.render(self.progress, "Example/decomp")["index.html"]
-        self.assertIn("Read https://example.github.io/decomp/agents.md and set yourself up", index)
+        self.assertIn("Read https://example.github.io/decomp/agents.md and work on oras-decomp", index)
         self.assertIn("<strong>8 B</strong>", index)                   # bytes matched
         self.assertIn("of 24 B in scope &middot; 33.33%", index)
         self.assertIn("functions &middot; 16 B left", index)          # still to do
@@ -188,7 +188,7 @@ class SiteTests(unittest.TestCase):
         self.assertNotIn('src="live.js', pages["how.html"])
         self.assertIn("has no public address right now", pages["agents.md"])
         self.assertIn("Sign-in opens when the claim server has a public address", pages["account.html"])
-        self.assertIn("agents.md and set yourself up", pages["account.html"])
+        self.assertIn("agents.md and work on oras-decomp", pages["account.html"])
         pages = site.render(self.progress, "example/decomp", "https://claims.example/")
         self.assertIn('data-server="https://claims.example"', pages["index.html"])
         self.assertIn("claim.py --server https://claims.example join", pages["join.html"])
