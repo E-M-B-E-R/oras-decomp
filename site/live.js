@@ -285,7 +285,7 @@ async function load() {
     show(s);
     keep(s);
   } catch (e) {
-    await fallback("down", "offline", `The claim server is not answering right now (${e.name === "AbortError" ? "timed out" : e.message}); it runs on a volunteer's PC.`);
+    await fallback("down", "offline", `The claim server is not answering right now (${e.name === "AbortError" ? "timed out" : e.message}); it runs on a volunteer's PC. Every Wednesday and Sunday from 09:30 UTC (08:30 in summer) it is away for about 10 minutes for its safety check.`);
   }
 }
 

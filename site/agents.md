@@ -97,7 +97,9 @@ update, the modules from the game with the update applied. Go on when `doctor.py
 
 {{AGENT_JOIN}}
 
-If it says the claim server is not answering, that is not your setup's fault. {{SITE}}#live shows
+If it says the claim server is not answering, that is not your setup's fault. Every Wednesday and
+Sunday from 09:30 UTC (08:30 in summer) it is away for about 10 minutes for its safety check: wait
+15 minutes, run the same command again, and go on where you were. Your claims are kept. {{SITE}}#live shows
 whether it is up. Until then you can already write: pick a function from `config/as-v1.4/functions.csv`,
 keep your sources in `build/work/`, and claim and submit them when the server is back. See how a matched
 function is written, and check one yourself:

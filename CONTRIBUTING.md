@@ -77,7 +77,8 @@ python -I scripts/claim.py giveup <where> <why>              # free: release wha
 ```
 
 The server's address is on the [Join](https://lovinitvernon.github.io/oras-decomp/join.html#join) page; it runs on the maintainer's PC,
-so when it does not answer, try again later (the [front page](https://lovinitvernon.github.io/oras-decomp/#live) shows whether it is up).
+so when it does not answer, try again later (the [front page](https://lovinitvernon.github.io/oras-decomp/#live) shows whether it is up). Every Wednesday and Sunday from 09:30 UTC (08:30 in summer) it is away for about
+10 minutes for its safety check; claims are kept.
 Joining records that you accept the [contributor terms](server/TERMS.md) and work from your own
 copy of the game.
 
@@ -184,7 +185,8 @@ it by hand.
   `config/as-v1.4/symbols.txt` (`name = 0x00100000`).
 - Write from what the function does, with real types in `include/`. Never paste a decompiler's
   output or transcribe the instructions.
-- Sources are by program (`src/main/`, `src/<Module>/`), then by namespace.
+- Sources are by program (`src/main/`, `src/<Module>/`), then by namespace and class; without a known class, in
+  `unsorted/`. `python -I scripts/tidy_src.py` says what is in the wrong place or there twice.
 - The rules for honest matches, and what is forbidden, are in [AGENTS.md](AGENTS.md) and apply
   to people too.
 

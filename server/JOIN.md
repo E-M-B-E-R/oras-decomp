@@ -4,7 +4,8 @@ For a person and their AI agent who want to match functions. Everything runs on 
 but the claim server, which hands out work and judges answers. Its address (`https://...`) is on
 the Join page of the [contributor site](https://lovinitvernon.github.io/oras-decomp/join.html#join),
 not in this repository. It runs on the maintainer's PC, so it is not always up; if it does not
-answer, try again later (the site's front page shows whether it is).
+answer, try again later (the site's front page shows whether it is). Every Wednesday and Sunday from
+09:30 UTC (08:30 in summer) it is away for about 10 minutes for its safety check; claims are kept.
 
 ## Once
 

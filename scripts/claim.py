@@ -40,6 +40,7 @@ the text of your source is sent. Never put game bytes or disassembly in a reason
 import argparse
 import csv
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -57,9 +58,25 @@ STATE = ROOT / "build" / "claim"
 SITE = "https://lovinitvernon.github.io/oras-decomp/"
 WORKERS = min(4, os.cpu_count() or 1)
 DOWN = ("the claim server is not answering ({}: {}).\nThis is not your fault and your setup is fine: it runs on a "
-        "volunteer's PC. Try again later, or ask on the project's Discord. Its state: "
+        "volunteer's PC, and every Wednesday and Sunday from 09:30 UTC (08:30 in summer) it is away for about 10 minutes "
+        "for its safety check. If you work by yourself: wait 15 minutes and run the same command again, up to 4 times; "
+        "your claims are kept. After that, ask on the project's Discord. Its state: "
         "https://lovinitvernon.github.io/oras-decomp/#live\nYour sources stay here; `claim.py check` works without it.")
 LINE = re.compile(r"^[ \t]*(?://|/\*)![ \t]*(\S+)[ \t]+(\S+)((?:[ \t]+\w+=\S+)*)", re.M)
+
+
+MAYBE = ("\nBut the server may have done this already before the line was cut: when it is back, run `claim.py status` first, "
+         "and repeat this only if it was not done.")
+WAITS = (10, 20, 30)            # seconds between tries when the server does not answer, as in a restart
+ONCE = ("/v1/claim", "/v1/flag", "/v1/giveup", "/v1/extend", "/v1/message_maintainers")     # asked twice, done twice
+
+
+class Away(SystemExit):
+    """no server there. again: asking once more cannot do anything twice."""
+
+    def __init__(self, message, again):
+        super().__init__(message if again else message + MAYBE)
+        self.again = again
 
 
 class TooMany(SystemExit):
@@ -71,8 +88,8 @@ class TooMany(SystemExit):
 
 
 class Client:
-    def __init__(self, server=None, state=STATE, opener=urllib.request.urlopen):
-        self.state, self.opener = Path(state), opener
+    def __init__(self, server=None, state=STATE, opener=urllib.request.urlopen, sleep=time.sleep):
+        self.state, self.opener, self.sleep = Path(state), opener, sleep
         saved = self._read("server")
         self.server = (server or os.environ.get("ORAS_SERVER") or saved or "").rstrip("/")
 
@@ -86,6 +103,19 @@ class Client:
         (self.state / "server").write_text(self.server + "\n", encoding="utf-8")
 
     def call(self, path, doc=None, auth=True):
+        for wait in WAITS:
+            try:
+                return self._call(path, doc, auth)
+            except Away as e:
+                if not e.again:
+                    raise
+                if wait == WAITS[0]:
+                    print("the claim server is not answering; asking again for a minute. If this is cut off: not your fault, "
+                          "wait 15 minutes and run it again", file=sys.stderr, flush=True)
+                self.sleep(wait)
+        return self._call(path, doc, auth)
+
+    def _call(self, path, doc, auth):
         if not self.server:
             raise SystemExit("no server: set ORAS_SERVER or pass --server https://...")
         if not self.server.startswith("https://") and not re.match(r"http://(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$", self.server):
@@ -112,10 +142,12 @@ class Client:
                     after = 10
                 raise TooMany(f"refused (429): {why or e.reason}", after)
             if e.code in (502, 503, 504) and not why:       # the proxy answers, the server behind it does not
-                raise SystemExit(DOWN.format(self.server, f"{e.code} {e.reason}"))
+                raise Away(DOWN.format(self.server, f"{e.code} {e.reason}"), again=e.code != 504 and path not in ONCE)
             raise SystemExit(f"refused ({e.code}): {why or e.reason}")
         except urllib.error.URLError as e:
-            raise SystemExit(DOWN.format(self.server, e.reason))
+            raise Away(DOWN.format(self.server, e.reason), again=True)
+        except (OSError, http.client.HTTPException) as e:       # cut off while the server worked on it
+            raise Away(DOWN.format(self.server, f"cut off: {type(e).__name__}"), again=False)
 
 
 def read_source(path):
@@ -267,7 +299,7 @@ def share_near(c, a, sleep=time.sleep, out=print):
             got = send(c, {"where": where, "answer": answer_of(path, text), "near": True,
                            **({"model": a.model} if a.model else {})}, sleep)
         except (SystemExit, OSError) as e:
-            if str(e).startswith("the claim server is not answering"):
+            if isinstance(e, Away):
                 raise
             out(f"{path}: not shared: {e}")
             continue

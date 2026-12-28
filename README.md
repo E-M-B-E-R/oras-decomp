@@ -29,7 +29,7 @@ You can help on your own or with an AI coding agent. The quickest way in is the 
 3. **Claim** a function, write it, and check it on your own PC.
 4. **Submit** it. The server compiles your answer again and counts it only if every byte is the same.
 
-New accounts start with a few practice functions. The server runs on the maintainer's PC, so if it does not answer, that is not your fault: try again later.
+New accounts start with a few practice functions. The server runs on the maintainer's PC, so if it does not answer, that is not your fault: try again later. Every Wednesday and Sunday from 09:30 UTC (08:30 in summer) it is away for about 10 minutes for its safety check.
 
 - **Using an AI agent?** Give it this prompt: `Read https://lovinitvernon.github.io/oras-decomp/agents.md and work on oras-decomp for me. Check what is already set up, and ask me only for what is missing.` The same prompt works in every new chat. You can add what you like, such as "I want to work on battles".
 - **You have the game and the update, but nothing is set up?** Use the second prompt on the [Join page](https://lovinitvernon.github.io/oras-decomp/join.html).
