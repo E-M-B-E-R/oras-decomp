@@ -5,7 +5,8 @@ after every verification, whatever the verifier and its sandbox do.
   literal, relative `#include` that stays in include/ or the answer. a macro-expanded include
   (`#define F "C:/x"` then `#include F`), a digraph or trigraph spelling of `#`, `#include_next`,
   `#import`, `#line`, `_Pragma`/`__pragma` and every `#pragma` but `once` are refused before
-  anything compiles, as is a directive split across lines with a backslash. runner.py's own
+  anything compiles, as is a directive split across lines with a backslash. so are control
+  characters, and the word `include` anywhere but in a plain #include line or a // comment. runner.py's own
   include check reads literal includes only; this is the server's stricter one.
 - safe_note(note): the compiler's message a contributor gets back. armcc quotes the source line
   it stopped at, and a message about an included file would quote that file: only the message
@@ -41,6 +42,25 @@ def include_target_problem(name):
     return None
 
 
+PLAIN_INCLUDE = re.compile(r'[ \t]*#[ \t]*include[ \t]*(?:"[\w./-]+"|<[\w./-]+>)[ \t]*(?://[^#]*|/\*[^*#]*\*/[ \t]*)?', re.A)
+WORDS = r"(?:include|include_next|import|pragma|line|using)\b"
+
+
+def _hidden_directive(body):
+    """a directive the line-by-line reading below would not see, or None."""
+    if re.search(r"[\x00-\x08\x0b-\x1f\x7f]", body.replace("\r\n", "\n")):
+        return "a control character: only newlines and tabs, please"
+    body = body.replace("\r\n", "\n")
+    for t in (body, body.replace("\\\n", "")):
+        for line in t.split("\n"):
+            comment = re.fullmatch(r"[ \t]*//[^#]*", line) and "*/" not in line and not line.endswith("\\")
+            if "include" in line and not comment and not PLAIN_INCLUDE.fullmatch(line):
+                return "the word include belongs in a plain `#include \"path\"` line or a // comment of its own"
+            if re.search(r"\S.*#[ \t]*" + WORDS, line) or re.search(r"\*/[ \t]*" + WORDS, line):
+                return "a directive in the middle of a line: give it a line of its own"
+    return None
+
+
 def source_problems(text):
     """why an answer's text may make the compiler read what it should not, or None."""
     if not isinstance(text, str):
@@ -73,6 +93,9 @@ def source_problems(text):
                 why = include_target_problem(m.group(1) if m.group(1) is not None else m.group(2))
                 if why:
                     return why
+        why = _hidden_directive(body)
+        if why:
+            return why
     return None
 
 
