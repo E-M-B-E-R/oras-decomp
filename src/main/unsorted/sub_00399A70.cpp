@@ -1,0 +1,14 @@
+// file: src/main/unsorted/sub_00399A70__0x00399A70.cpp
+#include "types.h"
+// All struct, field and helper names are guesses; only the offsets are the game's.
+
+//! 0x00399A70 sub_00399A70
+struct Unk_Entry { u32 m_flags; u8 unk_4; u8 unk_5; u8 m_value; u8 m_other; };
+struct Unk_Group { Unk_Entry m_main; Unk_Entry m_parts[3]; u32 unk_20; };
+struct Unk_Layer { Unk_Group m_groups[10]; u8 unk_168[0xC]; };
+struct Unk_State { u8 unk_0[0x6C]; Unk_Layer* m_layers; };
+static Unk_Group* GroupOf(Unk_Layer* layer, u32 group) { return &layer->m_groups[group]; }
+static Unk_Entry* PartOf(Unk_Group* group, u32 part) { return &group->m_parts[part]; }
+extern "C" u8 sub_00399A70(Unk_State* state, u32 layer, u32 group, u32 part) {
+    return PartOf(GroupOf(&state->m_layers[layer], group), part)->m_other;
+}
