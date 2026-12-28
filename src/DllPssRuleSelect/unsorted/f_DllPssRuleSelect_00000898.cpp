@@ -1,0 +1,59 @@
+// file: src/main/unsorted/_ZN3app3pss15pss_rule_select10MainSystemD1Ev__DllPssRuleSelect_0x00000898.cpp
+// Class names are from the game's type information; other names are guesses.
+#include "types.h"
+
+extern "C" void f_DllPssRuleSelect_00000210(void*);
+class Unk_Window {  // a window, closed by its own method
+public:
+    virtual void Vf0();
+    virtual void Vf1();
+    virtual void Vf2();
+    virtual void Vf3();
+    virtual void Vf4();
+    virtual void Vf5();
+    virtual void Close();
+};
+class t_DllPssRuleSelect_00000218 {
+public:
+    ~t_DllPssRuleSelect_00000218();
+    u8 unk_0[0x18];
+};
+namespace app {
+namespace pss {
+namespace pss_rule_select {
+class PssRuleSelectUIListener {
+public:
+    virtual void Vf0();
+};
+}  // namespace pss_rule_select
+}  // namespace pss
+}  // namespace app
+namespace app {
+namespace pss {
+namespace pss_rule_select {
+class MainSystem : public ::app::pss::pss_rule_select::PssRuleSelectUIListener {
+public:
+    virtual ~MainSystem();
+    void Release() {
+        if (m_window != 0) {
+            m_window->Close();
+            m_window = 0;
+        }
+        f_DllPssRuleSelect_00000210(&m_heap);
+    }
+    ::Unk_Window* m_window;
+    ::t_DllPssRuleSelect_00000218 m_heap;
+};
+}  // namespace pss_rule_select
+}  // namespace pss
+}  // namespace app
+namespace app {
+namespace pss {
+namespace pss_rule_select {
+//! DllPssRuleSelect:0x00000898 _ZN3app3pss15pss_rule_select10MainSystemD1Ev
+MainSystem::~MainSystem() {
+    Release();
+}
+}  // namespace pss_rule_select
+}  // namespace pss
+}  // namespace app

@@ -1,0 +1,12 @@
+// file: src/main/unsorted/sub_003BDC10__0x003BDC10.cpp
+#include "types.h"
+// The struct, field and helper names in this file are guesses.
+typedef unsigned long long u64;
+
+//! 0x003BDC10 sub_003BDC10
+struct Unk_Params { u8 pad_0[0x2c]; u32 unk_2C; u32 unk_30; u8 pad_34[8]; u32 unk_3C; u32 unk_40; };
+extern "C" const Unk_Params data_00595CF0;
+extern "C" void sub_003BDE84(void* self, u32 a, u32 b, u32 c, u32 d);
+extern "C" void sub_003BDC10(void* self) {
+    sub_003BDE84(self, data_00595CF0.unk_3C, data_00595CF0.unk_40, data_00595CF0.unk_2C, data_00595CF0.unk_30);
+}
