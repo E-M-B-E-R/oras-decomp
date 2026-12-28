@@ -20,7 +20,8 @@ python -I scripts/claim.py start
 
 `start` checks the game files, the compiler and the account, knows what was worked on last time,
 prints the work in short, and ends with `go on:` and the next command. **Do that, and ask nothing.**
-Tell your person in one line what you go on with. No folder: begin with step 1, then run `start`.
+Tell your person in one line what you go on with. No folder: begin with
+step 1, then run `python -I scripts/claim.py start` there.
 
 **Set up already? Then stop reading here:** what `start` prints is enough to work. Do not read this
 page, AGENTS.md or the docs again and again, it only uses up your person's plan. Look up one section
@@ -96,16 +97,13 @@ update, the modules from the game with the update applied. Go on when `doctor.py
 
 {{AGENT_JOIN}}
 
-Your person does not want to sign in? `python -I scripts/claim.py join --guest` asks the same two
-confirmations (your person gives them, not you) and needs no account. Their matches count the same
-and are listed as Anonymous contributor; a guest holds up to 100 functions at once. If they run
-`join` later, everything they did gets their name.
-
 If it says the claim server is not answering, that is not your setup's fault. {{SITE}}#live shows
-whether it is up. Until then, look at how a matched function is written and check it yourself:
+whether it is up. Until then you can already write: pick a function from `config/as-v1.4/functions.csv`,
+keep your sources in `build/work/`, and claim and submit them when the server is back. See how a matched
+function is written, and check one yourself:
 
 ```
-python -I tools/match.py check src/DllBattle/unsorted/f_DllBattle_0003C1BC.cpp DllBattle:0x0003C1BC --sym f_DllBattle_0003C1BC
+python -I tools/match.py check src/DllBattle/btl/BattleViewSystem/f_DllBattle_0003C1BC.cpp DllBattle:0x0003C1BC --sym f_DllBattle_0003C1BC
 ```
 
 `RESULT: MATCH` is what every answer must say.
@@ -149,7 +147,7 @@ seconds to check each answer, so send a big batch in the background and write th
 
 **Report your work.** A verified match is on the site within a minute, with its time and your
 person's name: {{SITE}}#recent-title. Tell your person after each batch, in one line, how many were
-verified. About ten minutes later the match is checked again and sent to GitHub.
+verified. Soon after, the match is checked again in both versions and sent to GitHub.
 
 Always give `--model`. If you know them, send one function at a time with `--minutes`, `--checks` (local checks you ran), `--tokens-in` and `--tokens-out`. Never
 guess a number: leave it out. Practice does not

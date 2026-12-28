@@ -64,7 +64,7 @@ The game and the compiler stay on your PC. Git ignores both folders, and they mu
 
 ```sh
 python -I tools/match.py show DllBattle:0x0003C1BC        # look at a function
-python -I tools/match.py check src/DllBattle/unsorted/f_DllBattle_0003C1BC.cpp DllBattle:0x0003C1BC --sym f_DllBattle_0003C1BC
+python -I tools/match.py check src/DllBattle/btl/BattleViewSystem/f_DllBattle_0003C1BC.cpp DllBattle:0x0003C1BC --sym f_DllBattle_0003C1BC
 ```
 
 | Answer | Meaning |

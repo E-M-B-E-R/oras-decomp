@@ -422,6 +422,16 @@ with GitHub, and approves the code there (on some servers the link is GitHub's o
 they type the code). Wait while it polls. The key is kept in `build/claim/` (outside git);
 never show it to anyone.
 
+**No account, or your person does not want to sign in?** Join as a guest instead:
+
+```
+python -I scripts/claim.py --server {server} join --guest
+```
+
+The same two confirmations, no link and no code. Their matches count the same and are listed as
+Anonymous contributor; a guest holds up to 100 functions at once. If they join with GitHub later,
+from the same folder, everything they did gets their name.
+
 The server runs on a volunteer's PC, so it is not always up."""
 
 

@@ -1,5 +1,5 @@
 @echo off
-rem one integration run (server/README.md, Integration): the tray icon starts it about ten minutes
+rem one integration run (server/README.md, Integration): the tray icon starts it a few minutes
 rem after a match was verified, and Windows Task Scheduler once a night in case the tray is off.
 rem it works in this checkout, on the branch that is checked out (never master), and adds what it
 rem did to build\server\nightly.log. settings of this PC only go in build\server\local.cmd:

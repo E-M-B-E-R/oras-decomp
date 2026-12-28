@@ -22,6 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSIONS = {"as-v1.4": "Alpha Sapphire v1.4", "or-v1.4": "Omega Ruby v1.4"}
+MAIN = "as-v1.4"
 COMPILER = "4.1/b1049"
 CONTAINERS = (".3ds", ".cci", ".cxi", ".app", ".cia", ".ncch")
 CODE_MAX = 64 << 20
@@ -183,10 +184,17 @@ def main(argv=None, root=ROOT, out=print):
                     have[v].add(name)
     compiler = root / "toolchain" / "armcc" / COMPILER / "bin" / "armcc.exe"
 
+    own, shared = {v: table.keys() - wanted[MAIN].keys() for v, table in wanted.items()}, {}
+
     def offer(body):
         digest = hashlib.sha256(body).hexdigest()
         for v, table in wanted.items():
-            for name in table.get(digest, ()):
+            if v != MAIN and not have[v] and digest not in own[v]:      # the two games share files: only a file
+                if digest in table:                                     # of its own shows that this one is here
+                    shared.setdefault(v, {})[digest] = body
+                continue
+            found = {digest: body} if have[v] else {**shared.pop(v, {}), digest: body}
+            for name, body in [(n, b) for d, b in found.items() for n in table.get(d, ())]:
                 if name not in have[v]:
                     to = root / "orig" / v / name
                     to.parent.mkdir(parents=True, exist_ok=True)
@@ -229,11 +237,11 @@ def main(argv=None, root=ROOT, out=print):
     for v, label in VERSIONS.items():
         names = {n for ns in wanted[v].values() for n in ns}
         missing = sorted(names - have[v])
-        if v != "as-v1.4" and not have[v]:
+        if v != MAIN and not have[v]:
             continue                                # Omega Ruby is optional
         out(f"{label}: {len(names) - len(missing)} of {len(names)} files in place"
             + (f"; missing: {', '.join(missing[:4])}" + (" ..." if len(missing) > 4 else "") if missing else ""))
-        if v == "as-v1.4" and missing:
+        if v == MAIN and missing:
             done = False
             if "exefs/code.bin" in missing or "exheader.bin" in missing:
                 out("  the program (code.bin, exheader.bin) comes from the v1.4 update, not from the game itself")

@@ -140,6 +140,24 @@ class SetupTests(unittest.TestCase):
         self.assertEqual(self.go()[0], 0)
         self.in_place()
 
+    def test_omega_ruby_is_set_up_only_when_it_is_there(self):
+        self.compiler()
+        theirs = {"exheader.bin": HEADER, "exefs/code.bin": b"another program" * 9, "romfs/static.crs": STATIC}
+        (self.root / "config/or-v1.4").mkdir()
+        (self.root / "config/or-v1.4/orig.sha256").write_text(
+            "".join(f"{hashlib.sha256(b).hexdigest()}  {n}\n" for n, b in theirs.items()))
+        for name, body in self.want.items():
+            (self.src / name.split("/")[-1]).write_bytes(body)
+        got, out = self.go()
+        self.assertEqual((got, "Omega" in out), (0, False))
+        self.assertFalse((self.root / "orig/or-v1.4").exists())     # though the two share files
+        (self.src / "or").mkdir()
+        (self.src / "or/code.bin").write_bytes(theirs["exefs/code.bin"])
+        got, out = self.go()
+        self.assertIn("Omega Ruby v1.4: 3 of 3", out)
+        for name, body in theirs.items():
+            self.assertEqual((self.root / "orig/or-v1.4" / name).read_bytes(), body)
+
     def test_an_encrypted_dump_is_named_and_left(self):
         (self.src / "a.cxi").write_bytes(ncch(CODE, {}, scramble=True))
         (self.src / "b.cia").write_bytes(b"\x55" * 0x5000)

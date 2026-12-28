@@ -8,6 +8,7 @@ unsorted/, holds nothing else. That leftover is removed. Any other repeat is onl
 Sorting: src/<program>/unsorted/<file>.cpp, when config/as-v1.4/functions.csv gives all its functions
 the same class, goes to src/<program>/<namespace>/<Class>/<file>.cpp. Nothing in a file changes, and
 paths named in the docs and scripts follow. What has no known class stays in unsorted/.
+Headers: a class of the game that several headers define is listed; nothing in include/ is changed.
 """
 import argparse
 import csv
@@ -73,6 +74,25 @@ def plan(root):
     return sorted(gone), repeats, moves
 
 
+
+def classes_twice(root):
+    """{class: headers} for a class of the game (no Unk_ guess) that several headers define."""
+    token = re.compile(r"\bnamespace\s+(\w+(?:::\w+)*)\s*\{|\b(?:class|struct)\s+(\w+)\b(?:\s*:[^;{]*)?\s*\{|([{}])")
+    found = {}
+    for f in sorted((root / "include").rglob("*.h")):
+        text = re.sub(r"//[^\n]*|/\*.*?\*/", "", f.read_text(encoding="utf-8", errors="replace"), flags=re.S)
+        depth = []
+        for m in token.finditer(text):
+            if m[3] == "}":
+                if depth:
+                    depth.pop()
+                continue
+            if m[2] and depth and not any("Unk_" in d for d in [*depth, m[2]]):
+                found.setdefault("::".join([*filter(None, depth), m[2]]), set()).add(f.relative_to(root).as_posix())
+            depth.append(m[1] or m[2] or "")
+    return {k: sorted(v) for k, v in found.items() if len(v) > 1}
+
+
 def apply(root, gone, moves):
     for name in gone:
         (root / name).unlink()
@@ -102,6 +122,8 @@ def main(argv=None, root=ROOT):
     print(f"sources that belong in a class folder: {len(moves)}; no known class, they stay in unsorted: {left}")
     for w, names in repeats.items():
         print(f"twice, look at it: {w}  {', '.join(names)}")
+    for name, headers in classes_twice(root).items():
+        print(f"class in several headers, make it one: {name}  {', '.join(headers)}")
     if a.apply:
         apply(root, gone, moves)
         print("done. now: python -I scripts/report.py record")
