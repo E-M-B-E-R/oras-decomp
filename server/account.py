@@ -142,8 +142,8 @@ class Accounts:
     # pages
 
     def _agent_box(self):
-        sentence = (f"Read {self.site}agents.md and set yourself up to contribute to oras-decomp. "
-                    "Ask me its questions first, then work in batches.")
+        sentence = (f"Read {self.site}agents.md and work on oras-decomp for me. "
+                    "Check what is already set up, and ask me only for what is missing.")
         return f"<pre class=\"agent\"><code>{escape(sentence)}</code></pre>"
 
     def _signed_out(self, code):
@@ -210,7 +210,8 @@ class Accounts:
         anonymous = bool(user is not None and user["anonymous"])
         board = "" if user is None else f"""<h2 id="leaderboard">Leaderboard</h2>
 <p>You are listed as <b>{'Anonymous contributor' if anonymous else escape(login)}</b>. The
-  <a href="{self.site}index.html#board-title">leaderboard</a> shows everyone with a verified match that counts.</p>
+  <a href="{self.site}index.html#board-title">leaderboard</a> shows everyone with a verified match that counts.
+  A change holds from now on: matches the project has already keep the name in its public history.</p>
 {self._form(session, '/account/anonymous', f'<input type="hidden" name="anonymous" value="{0 if anonymous else 1}">',
             'Show my login' if anonymous else 'List me anonymously')}"""
         return f"""<p class="eyebrow">Contributor terminal</p>

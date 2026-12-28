@@ -53,13 +53,15 @@ strict Content-Security-Policy, and every form carries its session's token.
 | Step | REST | MCP tool |
 |---|---|---|
 | Join (once; a person approves on GitHub) | `POST /v1/join`, then `POST /v1/join/poll` | — |
-| See the work | `POST /v1/list_bands` | `list_bands` |
-| Claim (2 h; economical 6 h, advanced 24 h) | `POST /v1/claim` `{}` (the server picks), `{"route": "economical"}`, `{"band": "65-128"}` or `{"where": "0x..."}` | `claim` |
+| See the work | `GET /v1/topics` (no key), `POST /v1/list_topics`, `POST /v1/list_bands` | `list_topics`, `list_bands` |
+| Claim (2 h; economical 6 h, advanced 24 h) | `POST /v1/claim` `{}` (the server picks), `{"route": "economical"}`, `{"topic": "battle", "count": 20}`, `{"band": "65-128"}` or `{"where": "0x..."}` | `claim` |
 | Get the facts | `POST /v1/packet` `{"where": ...}` | `packet` |
 | Submit | `POST /v1/submit` `{"where": ..., "answer": ..., "model": ...}` | `submit` |
+| Share a close try, not a match | `POST /v1/submit` with `"near": true` | `submit` |
+| Join without GitHub | `POST /v1/join/guest` `{"accept_terms": true, "owns_copy": true}` (no key; 3 an address, then 1 an hour; 40 a day in all; `ORAS_GUESTS=0` turns it off) | |
 | Extend, in a claim's last hour | `POST /v1/extend` `{"where": ...}` | `extend` |
 | Give up, report a blocker | `POST /v1/giveup`, `/v1/flag`, `/v1/message_maintainers` | same names |
-| Numbers | `GET /v1/scoreboard`, `/v1/stats`, `/v1/blockers` (no key) | — |
+| Numbers | `GET /v1/scoreboard`, `/v1/stats`, `/v1/blockers`, `/v1/topics` (no key) | — |
 
 REST calls carry `Authorization: Bearer <key>`. MCP is `POST /mcp` (JSON-RPC 2.0:
 `initialize`, `tools/list`, `tools/call`) with the same header. `GET /v1/tools` lists every
@@ -221,8 +223,28 @@ Everything but the last two is what the public repository already holds. `calls`
 `same_code` are worked out on the verify host from its own copy: names and addresses, never
 code. `serve --no-derived` leaves them out. Every context is checked for text that looks
 like instructions before it is sent; one that fails is withheld and flagged to the
-maintainers. Of the 34,181 open functions, 57% get `calls`, 25% a class, and 17% a matching
+maintainers. Counted on 20 December 2026, with 34,181 functions open, 57% got `calls`, 25% a class, and 17% a matching
 source as a lead (`same_slot` or `same_code`); none is withheld.
+
+## Keep it running
+
+Helpers cannot work while the server is off, so it is changed seldom:
+
+- `config/topics.json` (the parts of the game, what is needed most) and the match list are read from
+  master every hour. Changing them needs no restart.
+- A change to `server/*.py` or `scripts/runner.py` in the server's own folder makes it stop within
+  10 minutes, until a new safety check. Collect such changes, test them in another folder, then do
+  one update: stop, update, safety check, start (about 5 minutes).
+- The tray icon warns two days before the safety check runs out, when the server stops, and when it
+  runs but does not answer. One click on the note runs the check and starts it again.
+
+## Near misses
+
+`claim.py near` (`submit` with `near`) shares a source that compiles but differs. The verify host
+measures it and keeps it in the attempts store, where the maintainers' tools see it as well. A
+packet shows the closest source so far, whoever wrote it, without comments and without a name.
+`almost-done` hands out the functions with a try at most 8 words away and at least half right; a
+try that is too short or too long has its missing words counted.
 
 ## Integration
 
@@ -240,15 +262,21 @@ held or integrated.
 - `--commit` commits the run's own files on the current branch and refuses `master`;
   `--push` pushes that branch. Merging to `master` stays the maintainer's.
 
-Nightly, on the verify host, from a checkout on an integration branch (Windows Task
-Scheduler or cron):
+It runs by itself, from a checkout on an integration branch. The tray icon looks every two minutes
+and starts it about eight minutes after the first match that waits, so a batch goes in together;
+Windows Task Scheduler (or cron) runs it once a night in case the tray is off. Two runs never go on
+at once. After each run `python -m server backup` keeps a copy of the database and of every verified
+source that is not in the project yet in the folder `ORAS_BACKUP` names (14 days). The command:
 
 ```
 python -m server integrate --commit --push
 ```
 
 On Windows, [nightly.cmd](nightly.cmd) is that run with a log (`build/server/nightly.log`);
-register it with Task Scheduler (`Register-ScheduledTask`, a daily trigger).
+register it with Task Scheduler (`Register-ScheduledTask`, a daily trigger). What only this PC
+needs, such as `set ORAS_GIT=...`, goes in `build/server/local.cmd`, outside git. The push goes to the
+branch of the same name on GitHub, and a maintainer merges that into `master`; the site shows a
+match as `verified`, then `checked twice, being merged`, then `in the project`.
 
 `ORAS_GIT` names the git to use when the one on `PATH` cannot push. A running server reads
 the ledgers when it starts: its scoreboard's ledger numbers are those of its start, while

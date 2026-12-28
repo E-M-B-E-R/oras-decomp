@@ -11,7 +11,7 @@ from contextlib import contextmanager
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
-    login TEXT PRIMARY KEY,          -- the GitHub login
+    login TEXT PRIMARY KEY,          -- the GitHub login, or guest~... for one without
     key_hash TEXT UNIQUE,            -- sha256 of the agent key; the key itself is never kept
     tier INTEGER NOT NULL DEFAULT 0,
     matches INTEGER NOT NULL DEFAULT 0,      -- verified matches that count
@@ -123,6 +123,8 @@ CREATE TABLE IF NOT EXISTS oauth_states (    -- a sign-in on its way through Git
 def digest(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
+GUEST = "guest~"          # how the name of an account without GitHub begins
+
 
 class Store:
     def __init__(self, path):
@@ -132,7 +134,7 @@ class Store:
         # added after the first release: a submission's route and size band (server/route.py),
         # so the success rate of each route can move work between routes
         have = {r[1] for r in self.db.execute("PRAGMA table_info(submissions)")}
-        for column in ("route", "band"):
+        for column in ("route", "band", "near"):         # near: a closest try, sent to be shared, not as a match
             if column not in have:
                 self.db.execute(f"ALTER TABLE submissions ADD COLUMN {column} TEXT")
         # efficiency (docs/findings/platform-roadmap.md R3). measured here: claim_since (when the
@@ -196,6 +198,26 @@ class Store:
                 "owns_copy = excluded.owns_copy",
                 (login, digest(key), terms, int(bool(owns_copy)), now or time.time()))
         return key
+
+    def new_guest(self, terms, now):
+        """an account without GitHub: a made-up name (no GitHub login has a ~), never shown."""
+        login = GUEST + secrets.token_hex(5)
+        key = self.new_key(login, terms, True, now)
+        self.run("UPDATE users SET anonymous = 1 WHERE login = ?", login)
+        return login, key
+
+    def adopt(self, guest_key, login):
+        """a guest signed in after all: everything they did moves to their login. -> matches moved."""
+        old = self.user_of(guest_key)
+        if old is None or old["blocked"] or not old["login"].startswith(GUEST) or old["login"] == login:
+            return 0
+        with self.batch():
+            for table in ("claims", "done", "submissions", "flags"):
+                self.run(f"UPDATE {table} SET login = ? WHERE login = ?", login, old["login"])
+            self.run("UPDATE users SET matches = matches + ?, practice = practice + ?, bytes = bytes + ?, tier = MAX(tier, ?) "
+                     "WHERE login = ?", old["matches"], old["practice"], old["bytes"], old["tier"], login)
+            self.run("DELETE FROM users WHERE login = ?", old["login"])
+        return old["matches"]
 
     def user_of(self, key):
         return self.one("SELECT * FROM users WHERE key_hash = ?", digest(key or ""))

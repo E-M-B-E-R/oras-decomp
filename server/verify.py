@@ -4,7 +4,9 @@ nothing reaches src/ or a ledger). needs the maintainer's own copy of the game a
 compiler on this machine; the answer and its accept.patch stay under build/.
 """
 import secrets
+import shutil
 import sys
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -17,6 +19,26 @@ def norm(where):
     return addr if module in ("", "code.bin") else f"{module}:{addr}"
 
 
+def own_connections(attempts):
+    """give every thread its own connection to the attempts store. tools/attempts.py keeps one a
+    process, and SQLite lets only the thread that opened it use it: the server opens it while it
+    starts, so without this no answer checked in the verify thread was ever recorded."""
+    if getattr(attempts, "per_thread", False):
+        return
+    opened, mine, lock = attempts.db, threading.local(), threading.Lock()
+
+    def db():
+        if not hasattr(mine, "db"):
+            with lock:
+                attempts._db = None
+                try:
+                    mine.db = opened()
+                finally:
+                    attempts._db = None
+        return mine.db
+    attempts.db, attempts.per_thread = db, True
+
+
 class RunnerVerifier:
     """sandbox: a server/sandbox.py Sandbox every compile runs in (the default of `serve`), or
     None, which compiles as the maintainer: loopback only (server/__main__.py)."""
@@ -25,9 +47,11 @@ class RunnerVerifier:
         for folder in ("tools", "scripts"):
             if str(ROOT / folder) not in sys.path:
                 sys.path.insert(0, str(ROOT / folder))
+        import attempts
         import config
         import match
         import runner
+        own_connections(attempts)
         self.runner = runner
         self.sandbox = sandbox
         if sandbox is not None:
@@ -45,8 +69,15 @@ class RunnerVerifier:
 
     def _verify(self, sid, where, answer):
         path = self.inbox / f"{sid:07d}.md"
-        path.write_text(answer.replace("\r\n", "\n"), encoding="utf-8", newline="\n")
         name = f"srv-{sid:07d}-{secrets.token_hex(3)}"      # never an earlier import's folder
+        got = self._judge(path, name, where, answer)
+        if got["status"] == "refused":          # not an answer: nothing of it is kept
+            path.unlink(missing_ok=True)
+            shutil.rmtree(self.imports / name, ignore_errors=True)
+        return got
+
+    def _judge(self, path, name, where, answer):
+        path.write_text(answer.replace("\r\n", "\n"), encoding="utf-8", newline="\n")
         try:
             doc, written, refused = self.runner.import_answer(path, name)
         except SystemExit as e:     # how the import says an answer is not one

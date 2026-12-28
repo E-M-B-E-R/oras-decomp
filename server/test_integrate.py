@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from server.integrate import LEDGERS, Integrator, placement
+from server.integrate import LEDGERS, MARKER, Integrator, placement
 from server.store import Store
 
 HEAD = "where,symbol,source,key\n0x00100600,sub_00100600,src/main/unsorted/sub_00100600.cpp,aa\n"
@@ -48,16 +48,51 @@ class World:
             return done(self.dirty)
         if args[1] == "rev-parse":
             return done(self.branch if "--abbrev-ref" in args else "abc1234")
+        if args[1] == "rev-list":
+            return done(str(len(self.commits)))
         if args[1] == "commit":
             self.commits.append(args[args.index("-m") + 1])
         if args[1] == "push":
-            self.pushed = True
+            self.pushed = [a for a in args if a]
         return done()
 
 
-class IntegrateTests(unittest.TestCase):
+class LockTests(unittest.TestCase):
+    def test_two_runs_never_go_on_at_once(self):
+        from server.integrate import alone
+        with tempfile.TemporaryDirectory() as tmp:
+            first = alone(Path(tmp) / "x" / "l")
+            self.assertIsNone(alone(Path(tmp) / "x" / "l"))
+            first.close()
+            again = alone(Path(tmp) / "x" / "l")
+            self.assertIsNotNone(again)
+            again.close()
+
+
+class BackupTests(unittest.TestCase):
+    def test_accounts_and_waiting_sources_are_copied(self):
+        from server.integrate import backup
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "r"
+            (root / "imports/srv-1").mkdir(parents=True)
+            (root / "imports/srv-1/a.cpp").write_text("x")
+            store = Store(root / "s.sqlite")
+            store.new_key("ann", "t", True, 1)
+            store.run("INSERT INTO submissions (id, login, place, time, status, folder) VALUES (1, 'ann', '0x1', 1, 'match', 'imports/srv-1')")
+            store.run("INSERT INTO done (place, login, submission, time) VALUES ('0x1', 'ann', 1, 1)")
+            to = Path(tmp) / "b"
+            for _ in range(2):
+                made = backup(root, root / "s.sqlite", to)
+            copy = Store(made)
+            self.assertIsNotNone(copy.user("ann"))
+            self.assertEqual((to / "sources/srv-1/a.cpp").read_text(), "x")
+            for s in (copy, store):
+                s.db.close()
+
+
+class Base(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.root = Path(self.tmp.name)
         for ledger in LEDGERS:
             (self.root / ledger).parent.mkdir(parents=True, exist_ok=True)
@@ -89,6 +124,91 @@ class IntegrateTests(unittest.TestCase):
     def held(self):
         return {r["place"]: r["why"] for r in self.store.all("SELECT * FROM held")}
 
+
+class RealGitTests(Base):
+    """what is left when a step fails or the PC goes off, with a real git."""
+
+    def setUp(self):
+        super().setUp()
+        self.broken = None
+        (self.root / "docs").mkdir()
+        (self.root / "docs/status.md").write_text("status\n")
+        (self.root / ".gitignore").write_text("build/\ns.sqlite*\n")
+        self.origin = self.root / "build" / "origin.git"
+        self.git("init", "-q", "--bare", str(self.origin))
+        self.git("init", "-q", "-b", "integration")
+        for k, v in (("user.name", "t"), ("user.email", "t@example.invalid"), ("core.autocrlf", "false")):
+            self.git("config", k, v)
+        self.git("remote", "add", "origin", str(self.origin))
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "start")
+        self.git("push", "-q", "-u", "origin", "HEAD")
+        self.job._run = self.either
+        self.verified("0x00100000")
+        self.target = self.root / "src/main/unsorted/sub_00100000.cpp"
+
+    def git(self, *args):
+        return subprocess.run(["git", *args], cwd=self.root, capture_output=True, text=True, check=True).stdout.strip()
+
+    def either(self, args, **kw):
+        if args[0] != "git":
+            return self.world(args, **kw)
+        if args[1] == self.broken:
+            return subprocess.CompletedProcess(args, 1, "", "no")
+        return subprocess.run(args, **kw)
+
+    def clean(self):
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assertFalse((self.root / MARKER).exists())
+
+    def go(self):
+        return self.job.integrate(commit=True, push=True)
+
+    def test_a_failed_commit_leaves_nothing_behind_and_the_next_run_works(self):
+        self.broken = "commit"
+        with self.assertRaises(SystemExit):
+            self.go()
+        self.clean()
+        self.assertIsNone(self.store.one("SELECT 1 FROM integrated"))
+        self.broken = None
+        self.assertEqual(len(self.go()), 1)
+        self.clean()
+
+    def test_a_check_that_cannot_run_holds_nothing(self):
+        self.job.verify = lambda *a: (_ for _ in ()).throw(SystemExit("no compiler"))
+        with self.assertRaises(SystemExit):
+            self.go()
+        self.clean()
+        self.assertEqual((self.held(), self.target.exists()), ({}, False))
+
+    def test_a_failed_push_is_an_error_and_is_made_up_for(self):
+        self.broken = "push"
+        with self.assertRaises(SystemExit):
+            self.go()
+        self.assertIsNotNone(self.store.one("SELECT 1 FROM integrated"))
+        self.broken = None
+        self.assertEqual(self.go(), [])
+        self.assertEqual(self.git("rev-parse", "HEAD"), self.git("rev-parse", "origin/integration"))
+
+    def test_a_killed_run_is_put_back_before_or_after_its_commit(self):
+        marker = json.dumps(["src/main/unsorted/sub_00100000.cpp"])
+        self.target.parent.mkdir(parents=True)
+        self.target.write_text("//! 0x001")                        # half written
+        (self.root / LEDGERS[0]).write_text("half")
+        self.git("add", "-A")
+        (self.root / MARKER).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / MARKER).write_text(marker)
+        self.assertEqual(len(self.go()), 1)
+        self.clean()
+        self.store.run("DELETE FROM integrated")                    # off right after the commit
+        (self.root / MARKER).write_text(marker)
+        self.assertEqual(self.go(), [])
+        self.assertIsNotNone(self.store.one("SELECT 1 FROM integrated"))
+        self.assertEqual(self.held(), {})
+        self.clean()
+
+
+class IntegrateTests(Base):
     def test_placement_is_the_servers(self):
         self.assertEqual(placement("0x100000").as_posix(), "src/main/unsorted/sub_00100000.cpp")
         self.assertEqual(placement("DllX:0x180").as_posix(), "src/DllX/unsorted/f_DllX_00000180.cpp")
@@ -104,7 +224,7 @@ class IntegrateTests(unittest.TestCase):
         self.assertEqual(self.store.one("SELECT target FROM integrated WHERE place = 'DllX:0x00000180'")[0],
                          "src/DllX/unsorted/f_DllX_00000180.cpp")
         self.assertIn("by bob", self.world.commits[0])
-        self.assertTrue(self.world.pushed)
+        self.assertEqual(self.world.pushed[1:], ["push", "-u", "origin", "HEAD"])     # a new branch has no upstream
         self.assertEqual(self.job.integrate(), [])          # nothing twice
 
     def test_what_fails_in_place_is_removed_and_held(self):

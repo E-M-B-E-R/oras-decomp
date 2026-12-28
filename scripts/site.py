@@ -18,6 +18,7 @@ import time
 from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import credits
 import report
 
 ROOT = report.ROOT
@@ -123,13 +124,52 @@ def site_url(repository):
     return f"https://{owner.lower()}.github.io/{name}/"
 
 
+def topics():
+    """(the topics of config/topics.json with what is open, the way the claim server counts them)."""
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from server.topics import Topics
+    from server.work import Work
+    work = Work(ROOT / "config" / report.VERSION)
+    return Topics(work.facts, (ROOT / "config" / "topics.json").read_text(encoding="utf-8")).summary(work.open, set(), {})
+
+
+def topic_table():
+    """what people can work on, for the Join page: no account and no running server needed to read it."""
+    rows = []
+    for t in topics():
+        mark = f' <span class="needed">needed {t["needed"]}</span>' if t["needed"] is not None else ""
+        rows.append(f'<tr><th scope="row">{escape(t["name"])}{mark}</th><td>{escape(t["what"] or "")}</td>'
+                    f'<td><code>{escape(t["id"])}</code></td></tr>')
+    return ('<div class="table-wrap panel"><table class="topic-table"><thead><tr><th scope="col">Part of the game</th>'
+            '<th scope="col">What it is</th><th scope="col">Topic</th></tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table></div>'
+            '<p class="hint">How much of each is open, free and almost done: <a href="stats.html#topics-title">live, on Statistics</a>.</p>')
+
+
+def topic_list():
+    """the same for agents.md, short."""
+    return "\n".join(f"- **{t['name']}** (`{t['id']}`)" + (f", needed {t['needed']}: {t['why']}." if t["needed"] is not None
+                     else f": {t['what']}.") for t in topics())
+
+
 def agent_box(repository):
     """the one sentence a person gives their agent, with a copy button (progress.js)."""
-    sentence = escape(f"Read {site_url(repository)}agents.md and set yourself up to contribute to oras-decomp. "
-                      "Ask me its questions first, then work in batches.")
+    sentence = escape(f"Read {site_url(repository)}agents.md and work on oras-decomp for me. "
+                      "Check what is already set up, and ask me only for what is missing.")
     return ('<div class="agent-box"><p class="eyebrow">Tell your AI agent</p>'
             f'<p class="agent-line"><code id="agent-sentence">{sentence}</code>'
             '<button type="button" class="copy" data-copy="agent-sentence">Copy</button></p></div>')
+
+
+def setup_box(repository):
+    """the sentence for someone who has the game and the update but not the project's folders."""
+    sentence = escape(f"Read {site_url(repository)}agents.md and set up oras-decomp for me. My own Alpha Sapphire and its "
+                      "v1.4 update, already decrypted, are in this folder: PUT YOUR FOLDER HERE. Put the files in place "
+                      "with scripts/setup_game.py, check them with scripts/doctor.py, and then start.")
+    return ('<div class="agent-box"><p class="eyebrow">You have the game and the update, but nothing is set up</p>'
+            f'<p class="agent-line"><code id="setup-sentence">{sentence}</code>'
+            '<button type="button" class="copy" data-copy="setup-sentence">Copy</button></p></div>')
 
 
 def share_of(part, total):
@@ -346,6 +386,7 @@ def server_join(server):
     shows whether it is up).</p>
   <pre><code>python -I scripts/doctor.py
 python -I scripts/claim.py --server {server} join
+python -I scripts/claim.py start
 python -I scripts/claim.py claim --count 5
 python -I scripts/claim.py check &lt;file.cpp&gt; ...
 python -I scripts/claim.py submit &lt;file.cpp&gt; ... --model &lt;your model&gt;
@@ -380,6 +421,17 @@ Then it prints a link and a short code: give both to your person, who opens the 
 with GitHub, and approves the code there (on some servers the link is GitHub's own page, where
 they type the code). Wait while it polls. The key is kept in `build/claim/` (outside git);
 never show it to anyone.
+
+**No account, or your person does not want to sign in?** Join as a guest instead:
+
+```
+python -I scripts/claim.py --server {server} join --guest
+```
+
+The same two confirmations, no link and no code. Their matches count the same and are listed as
+Anonymous contributor; a guest holds up to 100 functions at once. If they join with GitHub later,
+from the same folder, their count and level move along; what is in the project by then stays listed as
+Anonymous contributor.
 
 The server runs on a volunteer's PC, so it is not always up."""
 
@@ -516,6 +568,8 @@ def render(progress, repository, server="", history=None):
         "VERSION_CARDS": version_cards(progress["versions"]),
         "HEADLINE": headline(progress["versions"]),
         "AGENT_BOX": agent_box(repository),
+        "SETUP_BOX": setup_box(repository),
+        "TOPIC_TABLE": topic_table(),
         "TIER_TABLE": tier_table(),
         "ACCOUNT_BUTTON": account_button(escape(server_url(server), quote=True)),
         "TIERS": tiers(),
@@ -554,7 +608,7 @@ def render(progress, repository, server="", history=None):
     # the instructions the one sentence points agents to: plain Markdown, no HTML escaping
     plain = server_url(server)
     text = (SITE / "agents.md").read_text(encoding="utf-8")
-    for key, value in {"AGENT_JOIN": agent_join(plain, url), "REPO": url, "REPO_NAME": repository.split("/")[1],
+    for key, value in {"TOPICS": topic_list(), "AGENT_JOIN": agent_join(plain, url), "REPO": url, "REPO_NAME": repository.split("/")[1],
                        "SITE": site_url(repository)}.items():
         text = text.replace("{{" + key + "}}", value)
     if re.search(r"\{\{[A-Z_]+\}\}", text):
@@ -634,6 +688,11 @@ def main():
     stats = snapshot(args.server)
     if stats:
         (out / "stats.json").write_text(json.dumps(stats) + "\n", encoding="utf-8")
+    credit = credits.credits(ROOT)
+    if credit is None:
+        print("credits skipped: this clone has no whole history", file=sys.stderr)
+    else:
+        (out / "credits.json").write_text(json.dumps(credit) + "\n", encoding="utf-8")
     for name, data in (("progress.json", progress), ("history.json", history)):
         (out / name).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     (out / ".nojekyll").touch()

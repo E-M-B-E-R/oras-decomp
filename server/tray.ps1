@@ -39,6 +39,8 @@ Read-Settings
 $env:PYTHONUNBUFFERED = "1"          # the logs fill as it runs
 $env:PYTHONIOENCODING = "utf-8"
 
+$script:waitSince = $null                # since when verified matches wait
+
 $py = (Get-Command python -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
 if (-not $py) { $py = $env:ORAS_PYTHON }     # python that is not on PATH: its full path in ORAS_PYTHON
 if (-not $py) {
@@ -62,6 +64,18 @@ $script:bot = $null
 $script:check = $null
 $script:wanted = $false
 $script:botNoted = $false
+$script:clickRunsCheck = $false          # what a click on the last note does
+$script:checkNoted = [datetime]::MinValue
+$script:answered = Get-Date              # when the server last answered
+$script:asked = [datetime]::MinValue
+$script:silentNoted = $false
+$script:addFailed = $false               # the last run did not work: try again though nothing waits
+$script:adding = $null                  # the integration run (nightly.cmd) while it goes on
+$script:addAgain = [datetime]::MinValue  # not before this
+$script:lookedForWork = [datetime]::MinValue
+$reportFile = Join-Path $serverDir "security.json"
+$CheckDays = 7                           # server/security.py MAX_AGE
+$WarnDays = 2                            # say so this long before it runs out, twice a day
 
 function Write-Trace([string]$text) {
     Add-Content -Path $trayLog -Encoding utf8 -Value ("{0:yyyy-MM-dd HH:mm:ss}  {1}" -f (Get-Date), $text)
@@ -70,6 +84,7 @@ function Write-Trace([string]$text) {
 function Show-Note([string]$title, [string]$text, [string]$kind = "Info") {
     Write-Trace "$title. $text"
     if ($text.Length -gt 240) { $text = $text.Substring(0, 240) + "..." }
+    $script:clickRunsCheck = $false
     $tray.ShowBalloonTip(10000, $title, $text, [Windows.Forms.ToolTipIcon]::$kind)
 }
 
@@ -152,6 +167,12 @@ function Start-All {
 
 function Stop-All {
     $script:wanted = $false
+    if (Test-Running $script:adding) {      # it works in this folder too; its next run puts back what it left
+        Stop-Tree $script:adding
+        Write-Trace "integration stopped with the server"
+        $script:addFailed = $true
+    }
+    $script:adding = $null
     Stop-Tree $script:server
     Stop-Tree $script:bot
     Stop-Sandbox
@@ -164,6 +185,88 @@ function Start-Check {
     $script:check = Start-Logged "-u -m server security-check --simulate" $checkLog
     Write-Trace "security check started (pid $($script:check.Id))"
     Update-State
+}
+
+# when the last passed security check runs out, or $null; the server stops itself then
+function Get-CheckEnd {
+    try {
+        $r = Get-Content $reportFile -Raw -Encoding utf8 | ConvertFrom-Json
+        if (-not $r.ok) { return $null }
+        return [DateTimeOffset]::FromUnixTimeSeconds([long]$r.time).LocalDateTime.AddDays($CheckDays)
+    } catch { return $null }
+}
+
+# a note before the check runs out, while the server still runs, so nobody finds it offline
+function Show-CheckNote {
+    $end = Get-CheckEnd
+    if (-not $end -or -not (Test-Running $script:server)) { return }
+    if ((Get-Date) -lt $end.AddDays(-$WarnDays) -or (Get-Date) -lt $script:checkNoted.AddHours(12)) { return }
+    $script:checkNoted = Get-Date
+    Show-Note "Safety check needed before $($end.ToString('dddd HH:mm'))" "Click here to run it now. Helpers are offline for about 5 minutes, then everything starts again by itself." "Warning"
+    $script:clickRunsCheck = $true
+}
+
+# a server that runs but answers nobody (it once hung for days while starting)
+function Test-Answers {
+    if (-not (Test-Running $script:server)) { $script:answered = Get-Date; $script:silentNoted = $false; return }
+    if ((Get-Date) -lt $script:asked.AddMinutes(1)) { return }
+    $script:asked = Get-Date
+    try {
+        $q = [Net.WebRequest]::Create("http://127.0.0.1:$Port/healthz")
+        $q.Timeout = 2000; $q.ReadWriteTimeout = 2000; $q.Proxy = $null
+        $q.GetResponse().Close()
+        if ($script:silentNoted) { Show-Note "The claim server answers again" "Helpers can go on." }
+        $script:answered = Get-Date; $script:silentNoted = $false
+    } catch {
+        if (-not $script:silentNoted -and (Get-Date) -gt $script:answered.AddMinutes(10)) {
+            $script:silentNoted = $true
+            Show-Note "The claim server does not answer" "It runs, but nobody gets through since $($script:answered.ToString('HH:mm')). Right-click the icon and choose Restart server and bot." "Error"
+        }
+    }
+}
+
+# verified matches go into the project soon after, not only at night: nightly.cmd checks each one
+# again in both versions, commits and pushes. a run that fails is tried again an hour later
+function Add-Matches {
+    if ($script:adding) {
+        if (-not $script:adding.HasExited) {
+            if ((Get-Date) -lt $script:adding.StartTime.AddMinutes(60)) { return }
+            Write-Trace "integration stopped: it ran for an hour"       # the next run puts back what it left
+            Stop-Tree $script:adding
+            $script:adding.WaitForExit(5000) | Out-Null
+        }
+        $code = $script:adding.ExitCode
+        $script:addFailed = ($code -ne 0)
+        $script:adding = $null
+        $script:addAgain = (Get-Date).AddMinutes($(if ($code -eq 0) { 10 } else { 60 }))
+        Write-Trace "integration ended (exit $code), see nightly.log"
+        if ($code -ne 0) { Show-Note "Matches wait to be added" "Adding helpers' verified matches to the project did not work. Nothing is lost; it tries again in an hour. The log: build\server\nightly.log" "Warning" }
+    }
+    if (-not (Test-Running $script:server) -or (Get-Date) -lt $script:addAgain -or (Get-Date) -lt $script:lookedForWork.AddMinutes(2)) { return }
+    $script:lookedForWork = Get-Date
+    try {
+        $q = [Net.WebRequest]::Create("http://127.0.0.1:$Port/v1/stats")
+        $q.Timeout = 2000; $q.ReadWriteTimeout = 2000; $q.Proxy = $null
+        $answer = $q.GetResponse()
+        $text = (New-Object IO.StreamReader $answer.GetResponseStream()).ReadToEnd()
+        $answer.Close()
+    } catch { return }
+    $some = $text -match '"integration":\s*\{[^}]*"waiting":\s*([1-9]\d*)'
+    $count = if ($some) { $Matches[1] } else { 0 }
+    if (-not $some -and -not $script:addFailed) { $script:waitSince = $null; return }
+    if (-not $script:waitSince) { $script:waitSince = Get-Date }          # let a batch come in first
+    if ((Get-Date) -lt $script:waitSince.AddMinutes(8)) { return }
+    $script:waitSince = $null
+    $psi = New-Object Diagnostics.ProcessStartInfo
+    $psi.FileName = "$env:SystemRoot\System32\cmd.exe"
+    $psi.Arguments = "/d /c `"`"$(Join-Path $PSScriptRoot 'nightly.cmd')`"`""
+    $psi.WorkingDirectory = $root
+    $psi.UseShellExecute = $false
+    $psi.CreateNoWindow = $true
+    $psi.EnvironmentVariables["ORAS_PYTHON"] = $py
+    foreach ($n in "ORAS_GITHUB_CLIENT_SECRET", "DISCORD_TOKEN") { $psi.EnvironmentVariables.Remove($n) }
+    $script:adding = [Diagnostics.Process]::Start($psi)
+    Write-Trace "integration started for $count verified matches"
 }
 
 function New-Dot([string]$hex) {
@@ -183,6 +286,9 @@ function New-Dot([string]$hex) {
 $icons = @{ running = New-Dot "#2e9e5b"; stopped = New-Dot "#7a7f87"; checking = New-Dot "#d99a1e" }
 
 function Update-State {
+    Test-Answers
+    Show-CheckNote
+    Add-Matches
     # a finished security check: start again when it passed
     if ($script:check -and $script:check.HasExited) {
         $code = $script:check.ExitCode
@@ -198,7 +304,8 @@ function Update-State {
     if ($script:wanted -and $script:server -and $script:server.HasExited) {
         $script:wanted = $false
         Stop-Tree $script:bot
-        Show-Note "The claim server stopped" ((Get-LastLine $serveLog) + " If the security check expired, choose Run security check.") "Warning"
+        Show-Note "The claim server stopped" ((Get-LastLine $serveLog) + " Click here to run the safety check; it starts the server again when it passes.") "Warning"
+        $script:clickRunsCheck = $true
     }
     if ((Test-Running $script:server) -and $script:bot -and $script:bot.HasExited -and -not $script:botNoted) {
         $script:botNoted = $true
@@ -216,6 +323,8 @@ function Update-State {
     $tray.Icon = $icon
     $tray.Text = "ORAS claim server: $state"
     $header.Text = "ORAS claim server: $state"
+    $end = Get-CheckEnd
+    if ($end) { $header.Text += "  (safety check good until $($end.ToString('ddd d MMM HH:mm')))" }
     $busy = Test-Running $script:check
     $startItem.Text = $(if (Test-Running $script:server) { "Restart server and bot" } else { "Start server and bot" })
     $startItem.Enabled = -not $busy
@@ -245,13 +354,16 @@ $startItem = $menu.Items.Add("Start server and bot")
 $startItem.Add_Click({ Invoke-Safely { Stop-All; Start-All } })
 $stopItem = $menu.Items.Add("Stop server and bot")
 $stopItem.Add_Click({ Invoke-Safely { Stop-All } })
-$checkItem = $menu.Items.Add("Run security check...")
-$checkItem.Add_Click({
+function Invoke-CheckQuestion {
+    if (Test-Running $script:check) { return }
     $ok = [Windows.Forms.MessageBox]::Show(
         "This stops the claim server and the Discord bot, runs the security check (several minutes; close any other Windows Sandbox first), and starts them again when it passes.",
         "Run security check", "OKCancel", "Information")
     if ($ok -eq "OK") { Invoke-Safely { Start-Check } }
-})
+}
+$checkItem = $menu.Items.Add("Run safety check...")
+$checkItem.Add_Click({ Invoke-CheckQuestion })
+$tray.Add_BalloonTipClicked({ if ($script:clickRunsCheck) { $script:clickRunsCheck = $false; Invoke-CheckQuestion } })
 [void]$menu.Items.Add("-")
 $menu.Items.Add("Quit").Add_Click({
     $ok = [Windows.Forms.MessageBox]::Show("Stop the claim server and the Discord bot, and remove this icon?", "Quit", "OKCancel", "Question")

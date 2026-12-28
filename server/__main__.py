@@ -59,6 +59,8 @@ def main():
         sub.add_parser(name).add_argument("login")
     sub.add_parser("flags")
     sub.add_parser("accepted")
+    s = sub.add_parser("backup", help="a safe copy of the helpers' accounts, matches and sources")
+    s.add_argument("--to", default=os.environ.get("ORAS_BACKUP"), help="folder, best on another drive (default: ORAS_BACKUP)")
     s = sub.add_parser("blockers")
     s.add_argument("--limit", type=int, default=40)
     s.add_argument("--resolve", nargs=2, metavar=("KIND", "ENTITY"))
@@ -110,8 +112,15 @@ def main():
                            "ORDER BY d.time"):
             state = f"integrated: {r['target']}" if r["target"] else f"held: {r['why']}" if r["why"] else "waiting"
             print(f"{r['place']}  {r['size']} B  {r['login']}  #{r['id']}  {state}  ({r['folder']})")
+    elif a.cmd == "backup":
+        from .integrate import backup
+        print("backup: " + str(backup(ROOT, state / "server.sqlite", Path(a.to) if a.to else state / "backup")))
     elif a.cmd == "integrate":
-        from .integrate import Integrator
+        from .integrate import Integrator, alone
+        lock = alone(ROOT / "build" / "server" / "integrate.lock")
+        if lock is None:
+            print("another integration run is going on: nothing to do here")
+            return 0
         Integrator(ROOT, store, git=os.environ.get("ORAS_GIT", "git")).integrate(a.limit, a.retry, a.commit or a.push, a.push)
     elif a.cmd == "sandbox":
         sys.path.insert(0, str(ROOT / "tools"))
@@ -229,7 +238,10 @@ def main():
         github = GitHub(client, secret) if client else None
         core = build(store, verifier, derived=not a.no_derived)
         accounts = Accounts(core, None, github, public, os.environ.get("ORAS_SITE_URL", SITE))
-        join = Join(store, github, account_url=public + "/account" if accounts.ready else None)
+        join = Join(store, github, account_url=public + "/account" if accounts.ready else None,
+                    guests=os.environ.get("ORAS_GUESTS", "1") != "0", leases=core.leases)
+        store.run("UPDATE submissions SET status = 'error', note = 'the server stopped while it checked this: send it again' "
+                  "WHERE status = 'queued'")
         accounts.join = join
         srv = make_server(core, join, a.host, a.port,
                           Path(__file__).with_name("TERMS.md"), trust_proxy=a.trust_proxy, accounts=accounts)
@@ -240,16 +252,26 @@ def main():
               f"compiles {'nowhere' if a.no_verify else 'in the isolated worker' if a.worker else 'unsandboxed' if a.no_sandbox else 'in the sandbox'})",
               flush=True)
         def newest(url=os.environ.get("ORAS_MATCHED_URL", MATCHED_URL)):
-            """every hour: the functions others matched since, so nobody gets one of them."""
+            """every hour: the functions others matched since, so nobody gets one of them, the
+            topics as they are on master, and the closest tries so far."""
             import urllib.request
             while url:
+                try:
+                    with urllib.request.urlopen(url.rsplit("/", 2)[0] + "/topics.json", timeout=60) as r:
+                        core.topics.load(r.read(1024 * 1024).decode("utf-8"))
+                except (OSError, ValueError, KeyError) as e:
+                    print(f"the project's topics were not read ({e}); the ones here stay", flush=True)
+                try:
+                    core.near = {**core.near, **core.near_now()}
+                except Exception as e:      # the attempts store is busy: the ones known stay
+                    print(f"the closest tries were not read ({type(e).__name__})", flush=True)
                 try:
                     with urllib.request.urlopen(url, timeout=60) as r:
                         n = core.work.refresh(r.read(64 * 1024 * 1024).decode("utf-8"))
                     print(f"{n} functions open here are matched on master: not handed out", flush=True)
                 except (OSError, ValueError) as e:
                     print(f"the project's newest match list was not read ({e}); again in an hour", flush=True)
-                time.sleep(3600)
+                time.sleep(900)
         threading.Thread(target=newest, daemon=True).start()
         # the first live numbers take longest: work them out now, not while a visitor waits
         threading.Thread(target=core.stats, daemon=True).start()
@@ -327,15 +349,20 @@ def build(store, verifier, derived):
         v = config.VERSION
         kw = {"leases": leases.LocalLeases(attempts, v), "tried": lambda w: leases.tried(attempts, v, w),
               "notes": lambda: leases.error_notes_timed(attempts, v), "latest": lambda: leases.latest(attempts, v),
+              "best": lambda w: leases.best_try(attempts, v, w, ROOT / "include", work.sizes.get(w)),
               "local_efficiency": lambda: leases.efficiency(attempts, v, work.sizes)}
-        near = leases.near_misses(attempts, v)
+        near = leases.near_misses(attempts, v, work.sizes)
     else:
         near = {}
     router = Router(work, context.leads, near, strategy_targets())
     kw["near"] = near
-    return Core(store, work, verifier, context=context, router=router,
+    from .topics import Topics
+    kw["topics"] = Topics(work.facts, (ROOT / "config" / "topics.json").read_text(encoding="utf-8"))
+    core = Core(store, work, verifier, context=context, router=router,
                 service={"verify_host": verifier is not None and not getattr(verifier, "refuses", False),
                          "derived_context": derived, "attempts_store": attempts.is_file()}, **kw)
+    core.near_now = (lambda: leases.near_misses(attempts, v, work.sizes)) if attempts.is_file() else dict
+    return core
 
 
 if __name__ == "__main__":

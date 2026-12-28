@@ -113,7 +113,7 @@ Of about 100 tried, 31 matched. What made them match:
   (`DllPssConfig:0x00000B6C` and `0x00001C58`, `src/DllPssConfig/app/pss/pss_config/GraphicWork.cpp`).
   The game has 652 such copies; 326 are matched. Of the rest, 83 have a matched main method and
   243 do not, or have no clear one. Where the main method stays in its own file, the copy alone gets the `//!` line
-  (`src/DllLiveCup/unsorted/ProcLookBack_00009DDC.cpp`).
+  (`src/DllLiveCup/netapp/live_cup/proc/ProcLookBack/ProcLookBack_00009DDC.cpp`).
 - Still open, with matched main methods: the 27 copies of 36 bytes in DllBattleMatch (`0x00019DB4`) and 2 in DllGift
   (`0x0000970C`). Written like the main method, `this` and the kept argument swap registers. Only an extra local
   that holds `this` or the field's address matches, and it has no other reason, so it is not used.
@@ -126,7 +126,7 @@ Of about 100 tried, 31 matched. What made them match:
 - A source that gives only the copy and not the main method is not recorded: the compiler makes both from one source.
   Open for that reason: `0x004EFA8C`, `0x004F19AC`, `DllBattleMatch:0x000196E4`, `DllField:0x000E9620`,
   `DllGts:0x0001C234`, `DllTownmap:0x0000CF8C`.
-- A destructor that is also written for a second base (`src/DllPokeList/unsorted/SubDrawer_00010384.cpp`): one empty or
+- A destructor that is also written for a second base (`src/DllPokeList/app/pokelist/SubDrawer/SubDrawer_00010384.cpp`): one empty or
   short `~X()`; each base gets its real number of virtual methods (the offset between the vtables). A `delete` of a
   field in a small inline method (`Clear()`) loads the vtable first, as the game does; written in the destructor it
   does not. Still open: the DllField `PssSubProc...` classes (`0x000B5B9C`), where the game
@@ -135,7 +135,7 @@ Of about 100 tried, 31 matched. What made them match:
   that finds the entry through `+4`, `+4`, `+0xC` has the calls right, but the game copies the table and the number
   once more. 54 forms tried (the lookup as a method or `static`, the steps to the table as getters).
 - `mov` of a constant that only a later `strbeq` uses, not `moveq`: the test and the store are a small inline setter
-  with the constant as its argument (`src/DllBattleMatch/unsorted/ProcRating_00005144.cpp`).
+  with the constant as its argument (`src/DllBattleMatch/netapp/battle_match/proc/ProcRating/ProcRating_00005144.cpp`).
 - A value masked to a byte only for a later call, not for the store before it: the field is signed (`0x001094FC`).
 - A loop over a linked list that works out the list's end each time round: an iterator class, with plain `static`
   functions that return the first and the end by value. With pointers the compiler takes the end out of the loop.

@@ -131,6 +131,65 @@ class ClaimTests(unittest.TestCase):
         self.assertEqual([(r["where"], r["result"], r["model"]) for r in claim.read_log(c.state)],
                          [("DllX:0x00000001", "match", "m"), ("DllX:0x00000003", "match", "m")])
 
+    def begin(self, me=None, code=0, text="", key=True, fail=None):
+        c = claim.Client("http://127.0.0.1:8780", self.dir / ("s" if key else "nokey"))
+        if key:
+            c.keep("oras_k")
+        def call(path, doc=None, auth=True):
+            if fail:
+                raise SystemExit(fail)
+            return me
+        c.call, asked, out = call, [], []
+        def run(cmd, **kw):
+            asked.append(cmd)
+            return claim.subprocess.CompletedProcess(cmd, code, text, "")
+        return claim.start(c, run, out.append), "\n".join(out), asked, c
+
+    def test_start_asks_nothing_when_everything_is_there(self):
+        me = {"login": "ann", "tier": 1, "matches": 3, "claims": []}
+        got, out, asked, c = self.begin(me)
+        self.assertEqual(got, 0)
+        self.assertIn("--topic needed --count 10", out)
+        self.assertNotIn("--quick", asked[0])
+        claim.keep_last(c.state, "contests", 20)            # what was chosen last time comes back
+        got, out, asked, _ = self.begin(me)
+        self.assertIn("--topic contests --count 20", out)
+        self.assertIn("--quick", asked[0])                  # the full check passed before
+        self.assertIn("the work in short", out)
+        self.assertNotIn("changed since", out)
+        (c.state / "guides.json").write_text('{"AGENTS.md": "old"}')
+        self.assertIn("AGENTS.md", self.begin(me)[1])       # once
+        self.assertNotIn("changed since", self.begin(me)[1])
+        got, out, _, _ = self.begin(dict(me, claims=[{"where": "0x1", "minutes_left": 5}]))
+        self.assertIn("finish these", out)
+        self.assertIn("--count 5", self.begin(dict(me, tier=0))[1])
+
+    def test_start_names_only_what_is_missing(self):
+        got, out, _, _ = self.begin(code=1, text="ok    capstone\nFAIL  no compiler\n      -> get it\n")
+        self.assertEqual(got, 2)
+        self.assertIn("no compiler", out)
+        self.assertNotIn("capstone", out)
+        got, out, _, _ = self.begin(key=False)
+        self.assertEqual((got, "step 3" in out), (2, True))
+        got, out, _, _ = self.begin(fail="refused (401): no")
+        self.assertEqual((got, "no longer valid" in out), (2, True))
+
+    def test_a_close_try_is_shared_with_its_reason(self):
+        f = self.dir / "n.cpp"
+        f.write_text("//! 0x1 s\nint x;\n")
+        asked = []
+        def opener(req, timeout=None):
+            asked.append((req.full_url.rsplit("/", 1)[1], json.loads(req.data)))
+            return Reply(b'{"status": "differ", "diffs": 2, "shared": true}')
+        c = claim.Client("http://127.0.0.1:8780", self.dir / "s", opener)
+        c.keep("oras_k")
+        out = []
+        self.assertEqual(claim.share_near(c, claim.argparse.Namespace(source=[str(f)], why="a register", model=None), out=out.append), 0)
+        self.assertEqual([a for a, _ in asked], ["submit", "flag"])
+        self.assertTrue(asked[0][1]["near"])
+        self.assertIn("2 words away", out[0])
+        self.assertEqual(claim.read_log(c.state)[0]["event"], "near")
+
     def test_a_report_belongs_to_one_function(self):
         with self.assertRaises(SystemExit):
             self.batch([], minutes=3)

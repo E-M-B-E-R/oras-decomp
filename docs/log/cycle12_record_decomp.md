@@ -42,7 +42,7 @@ Shared partial header: `include/Unk_RecordCollection.h` (`Unk_Vec3f`, `Unk_Recor
 | `0x003FE92C` | 48 B | `src/main/unsorted/sub_003FE92C.cpp` | PASS | **MATCH** | Global context accessor (`0x005F46FC`) + stripped assert `sub_0014EA9C(0,0,0)` |
 | `0x003F1984` | 64 B | `src/main/unsorted/sub_003F1984.cpp` | PASS | **MATCH** | Masked clear on `Unk_Record::flags_04` (protected `0x0809803B`) |
 | `0x004DBFB8` | 24 B | `src/main/unsorted/sub_004DBFB8.cpp` | PASS | **MATCH** | Forwarding wrapper calling `sub_003F189C(&record->vec_1c, &index)` |
-| `0x004E4194` | 36 B | `src/main/unsorted/sub_004E4194.cpp` | PASS | **MATCH** | Record vtable `0x005DF560` slot 1 (`sub_004E3F90` → `sub_0019C7C0` / `0.0f`) |
+| `0x004E4194` | 36 B | `src/main/field/mmodel/MoveModel/sub_004E4194.cpp` | PASS | **MATCH** | Record vtable `0x005DF560` slot 1 (`sub_004E3F90` → `sub_0019C7C0` / `0.0f`) |
 | `0x003F1840` | 92 B | `src/main/unsorted/sub_003F1840.cpp` | PASS | **MATCH** | 8-entry table copy from `0x006307DC` with fallback `0x00630724+0xC4` |
 | `0x003F189C` | 124 B | `src/main/unsorted/sub_003F189C.cpp` | — | DIFFER (open) | Loop body matches; 120B vs 124B register allocation (`push {r4,r5,r6}` vs `{r4,r5}`) |
 | `0x004E3870` | 144 B | `src/main/unsorted/sub_004E3870.cpp` | — | DIFFER (open) | Shared `mov #K; bics` BitFlag codegen pattern (armcc folds to `tst`) |

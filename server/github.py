@@ -18,8 +18,9 @@ import urllib.parse
 import urllib.request
 
 from .core import TERMS_VERSION, Refused
-from .store import digest
+from .store import GUEST, digest
 
+GUESTS_A_DAY = 40           # new accounts without GitHub, from everywhere together
 CODE_SECONDS = 900          # an agent's code waits this long for its person
 CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"     # no 0/O, 1/I: read aloud and typed by a person
 
@@ -77,8 +78,23 @@ class Join:
     """account_url: the /account page's public address when people sign in there (the web flow);
     agents then get a code of this server's own to show their person. None: GitHub's device flow."""
 
-    def __init__(self, store, github, clock=time.time, account_url=None):
+    def __init__(self, store, github, clock=time.time, account_url=None, guests=True, leases=None):
+        self.guests, self.leases = guests, leases
         self.store, self.github, self.clock, self.account_url = store, github, clock, account_url
+
+    def guest(self, accept_terms=False, owns_copy=False):
+        """join without GitHub: a key at once, never named anywhere, up to core.GUEST_TIER."""
+        if not self.guests:
+            raise Refused("this server takes no guests now: join with GitHub")
+        if accept_terms is not True or owns_copy is not True:
+            raise Refused("joining needs accept_terms: true (the contributor terms, GET /v1/terms) and "
+                          "owns_copy: true (you use only your own copy of the game). ask your person first")
+        now = self.clock()
+        if self.store.one("SELECT COUNT(*) FROM users WHERE login LIKE ? AND joined > ?", GUEST + "%", now - 86400)[0] >= GUESTS_A_DAY:
+            raise Refused("many guests joined today: join with GitHub, or try again tomorrow")
+        login, key = self.store.new_guest(TERMS_VERSION, now)
+        return {"status": "joined", "login": login, "key": key,
+                "keep": "this key is shown once and cannot be replaced: send it as `Authorization: Bearer <key>`"}
 
     def start(self, accept_terms=False, owns_copy=False):
         if self.github is None:
@@ -124,7 +140,20 @@ class Join:
         self.store.run("UPDATE joins SET approved = ? WHERE poll = ?", login, row["poll"])
         return code
 
-    def poll(self, poll=None):
+    def poll(self, poll=None, guest=None):
+        """guest: the key of the guest account this person used until now; its work moves along."""
+        old = self.store.user_of(guest) if guest else None
+        if old is not None and self.store.one("SELECT 1 FROM submissions WHERE login = ? AND status = 'queued' AND time > ?",
+                                                  old["login"], self.clock() - 3600):
+            return {"status": "pending", "interval": 5}         # its last answer is still being checked
+        got = self._poll(poll)
+        if guest and got["status"] == "joined":
+            got["moved"] = self.store.adopt(guest, got["login"])
+            if self.leases and old is not None:
+                self.leases.move(old["login"], got["login"])
+        return got
+
+    def _poll(self, poll):
         now = self.clock()
         row = self.store.one("SELECT * FROM joins WHERE poll = ? AND expires > ?", digest(poll or ""), now)
         if row is None:

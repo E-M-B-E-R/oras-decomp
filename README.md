@@ -18,27 +18,21 @@ A computer checks every function, so there is no guessing: it matches or it does
 
 ## Where it's at
 
-| Version | Functions matched | Code matched |
-|---|---:|---:|
-| Alpha Sapphire v1.4 | 17,288 of 48,187 (35.88 %) | 7.54 % of the bytes |
-| Omega Ruby v1.4 | 17,285 of 48,187 (35.87 %) | 7.54 % of the bytes |
-
-These numbers are from **24 December 2026** and come from [docs/status.md](docs/status.md), which the project writes from its own records. That page, the badge at the top and the [live site](https://lovinitvernon.github.io/oras-decomp/) are updated more often than this table.
-
-Why are the two so far apart? Most matched functions are very small. The big ones hold most of the code and are still open.
+The numbers change every day, so they live where they stay right: the **[live site](https://lovinitvernon.github.io/oras-decomp/)** shows progress, what was just verified and who did it, and [docs/status.md](docs/status.md) has the project's own count. Bytes tell more than functions: most matched functions are very small, and the big ones hold most of the code.
 
 ## Join in
 
 You can help on your own or with an AI coding agent. The quickest way in is the **[Join page](https://lovinitvernon.github.io/oras-decomp/join.html)**:
 
 1. **Set up** your computer (see below).
-2. **Join the claim server** once, through GitHub.
+2. **Join the claim server** once, through GitHub or as a guest without an account.
 3. **Claim** a function, write it, and check it on your own PC.
 4. **Submit** it. The server compiles your answer again and counts it only if every byte is the same.
 
 New accounts start with a few practice functions. The server runs on the maintainer's PC, so if it does not answer, that is not your fault: try again later.
 
-- **Using an AI agent?** Give it this prompt: `Read https://lovinitvernon.github.io/oras-decomp/agents.md and set yourself up to contribute to oras-decomp. Ask me its questions first, then work in batches.`
+- **Using an AI agent?** Give it this prompt: `Read https://lovinitvernon.github.io/oras-decomp/agents.md and work on oras-decomp for me. Check what is already set up, and ask me only for what is missing.` The same prompt works in every new chat. You can add what you like, such as "I want to work on battles".
+- **You have the game and the update, but nothing is set up?** Use the second prompt on the [Join page](https://lovinitvernon.github.io/oras-decomp/join.html).
 - **Want to do something bigger,** like a whole module or research? Use a pull request, see [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Questions?** Ask on [Discord](https://discord.gg/ZtCZ435WhP).
 
@@ -54,9 +48,9 @@ cd oras-decomp
 pip install capstone
 ```
 
-**2. Add your game.** Put `exheader.bin`, `exefs/code.bin`, `romfs/*.cro` and `romfs/static.crs` in `orig/as-v1.4/`.
+**2. Add your game.** Put `exheader.bin`, `exefs/code.bin`, `romfs/*.cro` and `romfs/static.crs` in `orig/as-v1.4/`. Or let the script do it: `python -I scripts/setup_game.py <folder>` finds them in your own decrypted dump of the game and the update, puts them in place and checks each one.
 
-**3. Add the compiler.** Download `armcc.zip` from the `compilers` release of [decompme/compilers](https://github.com/decompme/compilers) and unpack it into `toolchain/armcc/`.
+**3. Add the compiler:** ARM's armcc **4.1, build 1049**. Download `armcc.zip` from the `compilers` release of [decompme/compilers](https://github.com/decompme/compilers) and unpack it into `toolchain/armcc/`, so that `toolchain/armcc/4.1/b1049/bin/armcc.exe` exists (`setup_game.py` does that too).
 
 **4. Check your setup.** This tells you what is still missing, until it says `READY`:
 
@@ -70,7 +64,7 @@ The game and the compiler stay on your PC. Git ignores both folders, and they mu
 
 ```sh
 python -I tools/match.py show DllBattle:0x0003C1BC        # look at a function
-python -I tools/match.py check src/DllBattle/unsorted/f_DllBattle_0003C1BC.cpp DllBattle:0x0003C1BC --sym f_DllBattle_0003C1BC
+python -I tools/match.py check src/DllBattle/btl/BattleViewSystem/f_DllBattle_0003C1BC.cpp DllBattle:0x0003C1BC --sym f_DllBattle_0003C1BC
 ```
 
 | Answer | Meaning |
@@ -99,7 +93,7 @@ python -I scripts/report.py record                         # record your matches
 | know every step and rule | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | let an AI agent help | [AGENTS.md](AGENTS.md) |
 | learn how the claim server works | [server/JOIN.md](server/JOIN.md) |
-| see progress, claims and open questions | [Status](docs/status.md) |
+| see claims and open questions | [Status](docs/status.md) |
 | learn tricks for writing matching code | [Tricks](docs/findings/tricks.md) |
 | read the research, by topic | [Research notes](docs/research.md) |
 | see what could not be matched yet, and why | [Skipped functions](docs/findings/skipped.md) |
