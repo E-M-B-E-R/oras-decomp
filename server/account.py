@@ -142,7 +142,8 @@ class Accounts:
     # pages
 
     def _agent_box(self):
-        sentence = f"Read {self.site}agents.md and set yourself up to contribute to oras-decomp."
+        sentence = (f"Read {self.site}agents.md and set yourself up to contribute to oras-decomp. "
+                    "Ask me its questions first, then work in batches.")
         return f"<pre class=\"agent\"><code>{escape(sentence)}</code></pre>"
 
     def _signed_out(self, code):

@@ -1,12 +1,12 @@
 # Commands the maintainer can run without an AI session
 
-Every command runs from the project's root (`E:\Projects\oras-decomp`), needs nothing but this
+Every command runs from the project's root (the folder with `project.toml`), needs nothing but this
 checkout, `orig/` and `toolchain/`, and writes only to `build/` and `knowledge/` (both local,
 outside git), unless the command says otherwise. What the system is and why: `scripts/foundation.md`.
 
 ## The owner's loop, start to finish
 
-Everything here runs from `E:\Projects\oras-decomp` in PowerShell, without an AI session.
+Everything here runs from the project's root in PowerShell, without an AI session.
 
 | I want to | Command |
 |---|---|
@@ -242,9 +242,9 @@ python -I -m unittest discover -s tools -p "test_*.py"
 ## Private: the AMX research implementation
 
 The bytecode research (eonRS, Discovery Cycles 1–11) is kept outside every repository, in
-`E:\Projects\docs\research\bytecode-archive`. To rebuild it and run its tests without touching
+the maintainer's private archive (`<archive>` below; contributors do not need it). To rebuild it and run its tests without touching
 the eonRS repository (Git Bash):
 
 ```sh
-sh E:/Projects/docs/research/bytecode-archive/recover.sh <an empty folder>
+sh <archive>/recover.sh <an empty folder>
 ```

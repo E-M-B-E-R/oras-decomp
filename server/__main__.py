@@ -32,6 +32,7 @@ with ORAS_GITHUB_CLIENT_SECRET and ORAS_PUBLIC_URL (https) too, people sign in o
 import argparse
 import os
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -238,6 +239,8 @@ def main():
               f"verify host {'off' if a.no_verify else 'on'}, "
               f"compiles {'nowhere' if a.no_verify else 'in the isolated worker' if a.worker else 'unsandboxed' if a.no_sandbox else 'in the sandbox'})",
               flush=True)
+        # the first live numbers take longest: work them out now, not while a visitor waits
+        threading.Thread(target=core.stats, daemon=True).start()
         watch = None
         if security.exposed(a.host, a.trust_proxy):
             print(f"public: the security gate is checked every {security.WATCH_SECONDS // 60} minutes; "

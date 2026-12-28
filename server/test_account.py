@@ -124,7 +124,7 @@ class AccountTests(Base):
         self.assertEqual(self.store.user_of(got["key"])["login"], "octo")
         _, _, html = self.go("GET", "/account")
         self.assertIn("Your work", html)
-        self.assertIn("of 2 at once", html)                           # tier 0's claims
+        self.assertIn("of 5 at once", html)                           # tier 0's claims
 
     def test_forms_need_the_sessions_token_and_this_origin(self):
         self.user("octo")

@@ -11,7 +11,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from server.core import CLAIM_SECONDS, PRACTICE_TO_PROMOTE, TERMS_VERSION, Core, TIERS, Refused
+from server.core import CLAIM_SECONDS, EXTEND_WINDOW, PRACTICE_TO_PROMOTE, TERMS_VERSION, Core, TIERS, Refused
 from server.github import Join
 from server.store import Store
 from server.web import make_server
@@ -99,6 +99,20 @@ class Base(unittest.TestCase):
 
 
 class WorkTests(Base):
+    def test_a_batch_of_changes_is_saved_once_or_not_at_all(self):
+        from server.store import Store
+        s = Store(":memory:")
+        with s.batch():
+            s.run("INSERT INTO requeue (place, time, why) VALUES ('a', 1, 'x')")
+            with s.batch():                 # inside another one: no error, the outer one saves
+                s.run("INSERT INTO requeue (place, time, why) VALUES ('b', 1, 'x')")
+        with self.assertRaises(KeyError):
+            with s.batch():
+                s.run("DELETE FROM requeue")
+                raise KeyError
+        self.assertEqual(s.one("SELECT COUNT(*) FROM requeue")[0], 2)
+        self.assertFalse(s.db.in_transaction)
+
     def test_open_practice_and_what_is_left_out(self):
         w = self.core.work
         self.assertEqual(sorted(w.open), ["0x00100000", "0x00100040", "0x00100140", "DllX:0x00000180"])
@@ -116,8 +130,34 @@ class ClaimTests(Base):
         self.assertEqual(got["claimed"][0]["where"], "0x00100040")
         with self.assertRaises(Refused):
             self.core.claim(self.u("bob"), where="0x00100040")
-        self.clock.now += CLAIM_SECONDS + 1
+        self.clock.now += got["claimed"][0]["minutes"] * 60 + 1
         self.assertEqual(self.core.claim(self.u("bob"), where="0x00100040")["claimed"][0]["band"], "129-256")
+
+    def test_a_claim_lasts_by_route(self):
+        self.user("ann"), self.user("new", tier=0)
+        minutes = {c["where"]: c["minutes"] for w in ("0x00100000", "0x00100040", "0x00100140")
+                   for c in self.core.claim(self.u("ann"), where=w)["claimed"]}
+        self.assertEqual(minutes, {"0x00100000": 120, "0x00100040": 360, "0x00100140": 1440})
+        practice = self.core.claim(self.u("new"), band=PRACTICE)
+        self.assertEqual(practice["claimed"][0]["minutes"], CLAIM_SECONDS // 60)
+
+    def test_extend_only_in_the_last_hour_and_only_your_own(self):
+        self.user("ann"), self.user("bob")
+        self.core.claim(self.u("ann"), where="0x00100040")              # economical: 6 hours
+        with self.assertRaises(Refused):
+            self.core.extend(self.u("ann"), "0x00100040")               # too early
+        self.assertFalse(self.core.whoami(self.u("ann"))["claims"][0]["may_extend"])
+        self.clock.now += 6 * 3600 - EXTEND_WINDOW + 1
+        self.assertTrue(self.core.whoami(self.u("ann"))["claims"][0]["may_extend"])
+        with self.assertRaises(Refused):
+            self.core.extend(self.u("bob"), "0x00100040")               # not bob's
+        self.assertEqual(self.core.extend(self.u("ann"), "0x00100040"), {"extended": "0x00100040", "minutes": 360})
+        self.clock.now += 5 * 3600                                      # past the first end, inside the renewed one
+        self.assertEqual(self.store.holder("0x00100040", self.clock()), "ann")
+        self.clock.now += 3600 + 1
+        self.assertIsNone(self.store.holder("0x00100040", self.clock()))
+        with self.assertRaises(Refused):
+            self.core.extend(self.u("ann"), "0x00100040")               # expired: claim it again instead
 
     def test_a_band_claim_takes_free_functions_up_to_the_tier_limit(self):
         self.user("ann")
@@ -311,7 +351,7 @@ class WebTests(Base):
         self.assertEqual((code, init["result"]["protocolVersion"]), (200, "2025-03-26"))
         self.assertEqual(self.call("/mcp", {"jsonrpc": "2.0", "method": "notifications/initialized"})[0], 202)
         names = [t["name"] for t in rpc("tools/list", key=None)[1]["result"]["tools"]]
-        self.assertEqual(names, ["whoami", "list_bands", "claim", "packet", "submit", "giveup", "flag", "message_maintainers"])
+        self.assertEqual(names, ["whoami", "list_bands", "claim", "packet", "submit", "extend", "giveup", "flag", "message_maintainers"])
         self.assertEqual(rpc("tools/call", {"name": "claim", "arguments": {"band": "0-64"}}, key=None)[0], 401)
         code, out = rpc("tools/call", {"name": "claim", "arguments": {"band": "513-1024"}})
         got = json.loads(out["result"]["content"][0]["text"])

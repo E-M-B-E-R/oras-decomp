@@ -2,7 +2,8 @@
 the transports (REST, MCP: web.py) only find the user of a key and call these.
 
     list_bands   what is open, by size band, and what the caller's tier may claim
-    claim        lease one or more functions of a band (or one named function) for CLAIM_SECONDS
+    claim        lease one or more functions of a band (or one named function) for its route's CLAIM_HOURS
+    extend       renew a claim you hold to its full length again, in its last EXTEND_WINDOW
     packet       the game-free facts of a claimed function and how to check and answer
     submit       an answer for a claimed function; the server verifies it and is the only judge
     giveup       release a claim; never counts against anyone
@@ -25,7 +26,9 @@ from .route import CATEGORY, ROUTES, Router, blocker_of
 from .work import BANDS, PRACTICE
 
 TERMS_VERSION = "2026-12-20"      # server/TERMS.md; a new version asks everyone again
-CLAIM_SECONDS = 2 * 3600
+CLAIM_SECONDS = 2 * 3600            # practice functions, and the shortest claim
+CLAIM_HOURS = {"automation": 2, "local": 2, "economical": 6, "advanced": 24}   # by route: bigger work, longer claims
+EXTEND_WINDOW = 3600                # a claim may be renewed only in its last hour: held work is worked work
 MAX_ANSWER = 1 << 20
 DAY = 86400
 PARK_AFTER = 3          # failed submissions at a function with the same blocker: it leaves the lanes
@@ -33,7 +36,7 @@ REPORTED_MAX = {"tokens_in": 10**9, "tokens_out": 10**9, "seconds": 30 * DAY, "c
 
 # tier: (claims held at once, submissions a day, failed submissions a day, matches to reach it)
 TIERS = {
-    0: {"claims": 2, "submissions": 20, "failures": 15, "bands": [PRACTICE]},
+    0: {"claims": 5, "submissions": 20, "failures": 15, "bands": [PRACTICE]},
     1: {"claims": 20, "submissions": 200, "failures": 120, "bands": None},
     2: {"claims": 100, "submissions": 1000, "failures": 600, "bands": None},
     3: {"claims": 300, "submissions": 5000, "failures": 3000, "bands": None},
@@ -91,9 +94,15 @@ class Core:
     def _held(self, user, where):
         row = self._row(where)
         if self.store.holder(row["where"], self.clock()) != user["login"]:
-            raise Refused(f"{row['where']}: you do not hold its claim (claims last "
-                          f"{CLAIM_SECONDS // 3600} hours; claim it again if it is still free)")
+            raise Refused(f"{row['where']}: you do not hold its claim (claims last 2 to 24 hours by route, "
+                          "extend renews one in its last hour; claim it again if it is still free)")
         return row
+
+    def _length(self, row):
+        """seconds a claim of this function lasts: its route's CLAIM_HOURS, practice the shortest"""
+        if row["band"] == PRACTICE or row["where"] not in self.work.open:
+            return CLAIM_SECONDS
+        return CLAIM_HOURS.get(self.router.route(row["where"])[0], 2) * 3600
 
     def _since(self, login, seconds, failed=False):
         sql = "SELECT COUNT(*) FROM submissions WHERE login = ? AND time > ?"
@@ -111,7 +120,8 @@ class Core:
                 "limits": {"claims": tier["claims"], "submissions_a_day": tier["submissions"],
                            "failed_a_day": tier["failures"]},
                 "next_tier": self._next_tier(user),
-                "claims": [{"where": c["place"], "minutes_left": int((c["until"] - now) // 60)}
+                "claims": [{"where": c["place"], "minutes_left": int((c["until"] - now) // 60),
+                            "may_extend": c["until"] - now <= EXTEND_WINDOW}
                            for c in self.store.claims_of(user["login"], now)],
                 "terms": user["terms"], "terms_current": TERMS_VERSION}
 
@@ -129,7 +139,8 @@ class Core:
             free = [r for r in rows if r["where"] not in taken]
             out.append({"band": band, "functions": len(rows), "bytes": sum(r["size"] for r in rows),
                         "free": len(free), "you_may_claim": self._may(user, band)})
-        return {"bands": out, "claim_hours": CLAIM_SECONDS / 3600,
+        return {"bands": out, "claim_hours": CLAIM_SECONDS / 3600, "claim_hours_by_route": dict(CLAIM_HOURS),
+                "extend_minutes_before_end": EXTEND_WINDOW // 60,
                 "note": "practice functions are matched already: they prove your checker and promote "
                         f"you after {PRACTICE_TO_PROMOTE}; they do not count as progress"}
 
@@ -177,19 +188,20 @@ class Core:
         for row in rows:
             if len(got) >= min(max(1, int(count)), room):
                 break
-            if not self.store.claim(row["where"], user["login"], now, CLAIM_SECONDS):
+            seconds = self._length(row)
+            if not self.store.claim(row["where"], user["login"], now, seconds):
                 continue
             if self.leases and row["band"] != PRACTICE and \
-                    not self.leases.lease(row["where"], user["login"], now + CLAIM_SECONDS):
+                    not self.leases.lease(row["where"], user["login"], now + seconds):
                 self.store.release(row["where"], user["login"])     # a local agent took it meanwhile
                 continue
-            item = {"where": row["where"], "size": row["size"], "band": row["band"]}
+            item = {"where": row["where"], "size": row["size"], "band": row["band"], "minutes": seconds // 60}
             if row["band"] != PRACTICE:
                 item["route"] = self.router.route(row["where"])[0]
             got.append(item)
         if not got:
             raise Refused("nothing free there now: someone holds it, or it is verified already")
-        return {"claimed": got, "minutes": CLAIM_SECONDS // 60}
+        return {"claimed": got, "minutes": min(g["minutes"] for g in got)}
 
     def packet(self, user, where):
         row = self._held(user, where)
@@ -365,6 +377,20 @@ class Core:
             self._note(user, row["where"], "flag", "gave up: " + reason)
         return {"released": row["where"]}
 
+    def extend(self, user, where):
+        """renew a claim you hold to its full length, counted from now; only in its last hour"""
+        row = self._held(user, where)
+        now = self.clock()
+        left = self.store.until(row["where"], user["login"], now) - now
+        if left > EXTEND_WINDOW:
+            raise Refused(f"{row['where']}: {int(left // 60)} minutes left; a claim may be extended in its "
+                          f"last {EXTEND_WINDOW // 60} minutes")
+        seconds = self._length(row)
+        self.store.renew(row["where"], user["login"], now + seconds)
+        if self.leases and row["band"] != PRACTICE:
+            self.leases.lease(row["where"], user["login"], now + seconds)
+        return {"extended": row["where"], "minutes": seconds // 60}
+
     def flag(self, user, where, text):
         row = self._row(where)
         return {"flag": self._note(user, row["where"], "flag", text)}
@@ -445,36 +471,37 @@ class Core:
             if r["place"] not in newest or (newest[r["place"]][0] or 0) <= r["time"]:
                 newest[r["place"]] = (r["time"], r["status"], r["note"])
         found = {(r["kind"], r["entity"]) for r in rows}
-        for r in rows:
-            self.store.run("INSERT INTO blockers (kind, entity, category, first_seen, last_seen) VALUES (?, ?, ?, ?, ?) "
-                           "ON CONFLICT(kind, entity) DO UPDATE SET last_seen = excluded.last_seen",
-                           r["kind"], r["entity"], r["category"], now, now)
-            for m in r["members"]:
-                self.store.run("INSERT INTO blocker_members (kind, entity, place, last_hit) VALUES (?, ?, ?, ?) "
-                               "ON CONFLICT(kind, entity, place) DO UPDATE SET last_hit = MAX(COALESCE(last_hit, 0), "
-                               "COALESCE(excluded.last_hit, 0))", r["kind"], r["entity"], m, hits.get((r["kind"], r["entity"], m)))
-        resolved = []
-        for b in self.store.all("SELECT kind, entity, category FROM blockers WHERE resolved IS NULL"):
-            key = (b["kind"], b["entity"])
-            members = self.store.all("SELECT place, last_hit FROM blocker_members WHERE kind = ? AND entity = ?", *key)
-            if b["category"] == "instruction":
-                if key not in found:     # its near misses were matched or moved on
-                    resolved.append((key, "no class member is a near miss any more"))
-                continue
-            cleared = []
-            for m in members:
-                t, status, note = newest.get(m["place"], (None, None, None))
-                if t is not None and m["last_hit"] is not None and t > m["last_hit"] and \
-                        (status != "error" or blocker_of(note) != key):
-                    cleared.append((t, m["place"]))
-            if not cleared:
-                continue
-            first = min(t for t, _ in cleared)
-            again = [m["place"] for m in members if (m["last_hit"] or 0) > first]
-            if not again:
-                resolved.append((key, f"{cleared[0][1]} compiled past it"))
-        for key, how in resolved:
-            self.resolve_blocker(*key, how=how)
+        with self.store.batch():      # over a thousand small changes: one save, not one each
+            for r in rows:
+                self.store.run("INSERT INTO blockers (kind, entity, category, first_seen, last_seen) VALUES (?, ?, ?, ?, ?) "
+                               "ON CONFLICT(kind, entity) DO UPDATE SET last_seen = excluded.last_seen",
+                               r["kind"], r["entity"], r["category"], now, now)
+                for m in r["members"]:
+                    self.store.run("INSERT INTO blocker_members (kind, entity, place, last_hit) VALUES (?, ?, ?, ?) "
+                                   "ON CONFLICT(kind, entity, place) DO UPDATE SET last_hit = MAX(COALESCE(last_hit, 0), "
+                                   "COALESCE(excluded.last_hit, 0))", r["kind"], r["entity"], m, hits.get((r["kind"], r["entity"], m)))
+            resolved = []
+            for b in self.store.all("SELECT kind, entity, category FROM blockers WHERE resolved IS NULL"):
+                key = (b["kind"], b["entity"])
+                members = self.store.all("SELECT place, last_hit FROM blocker_members WHERE kind = ? AND entity = ?", *key)
+                if b["category"] == "instruction":
+                    if key not in found:     # its near misses were matched or moved on
+                        resolved.append((key, "no class member is a near miss any more"))
+                    continue
+                cleared = []
+                for m in members:
+                    t, status, note = newest.get(m["place"], (None, None, None))
+                    if t is not None and m["last_hit"] is not None and t > m["last_hit"] and \
+                            (status != "error" or blocker_of(note) != key):
+                        cleared.append((t, m["place"]))
+                if not cleared:
+                    continue
+                first = min(t for t, _ in cleared)
+                again = [m["place"] for m in members if (m["last_hit"] or 0) > first]
+                if not again:
+                    resolved.append((key, f"{cleared[0][1]} compiled past it"))
+            for key, how in resolved:
+                self.resolve_blocker(*key, how=how)
         self._park()
         out = []
         state = {(r["kind"], r["entity"]): r for r in self.store.all("SELECT * FROM blockers")}

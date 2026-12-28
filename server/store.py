@@ -7,6 +7,7 @@ import secrets
 import sqlite3
 import threading
 import time
+from contextlib import contextmanager
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -156,6 +157,21 @@ class Store:
         self.db.executescript(ACCOUNT_SCHEMA)
         self.lock = threading.RLock()       # one writer: every method takes it
 
+    @contextmanager
+    def batch(self):
+        """many changes saved to the disk once, all or none; without it each run() is its own save."""
+        with self.lock:
+            if self.db.in_transaction:          # inside another batch: that one saves
+                yield
+                return
+            self.db.execute("BEGIN IMMEDIATE")
+            try:
+                yield
+            except BaseException:
+                self.db.execute("ROLLBACK")
+                raise
+            self.db.execute("COMMIT")
+
     def one(self, sql, *args):
         with self.lock:
             return self.db.execute(sql, args).fetchone()
@@ -213,6 +229,14 @@ class Store:
             except sqlite3.IntegrityError:
                 return False
             return True
+
+    def until(self, place, login, now):
+        """when a claim of login's ends (it holds it: core checks first)"""
+        self.expire(now)
+        return self.one("SELECT until FROM claims WHERE place = ? AND login = ?", place, login)[0]
+
+    def renew(self, place, login, until):
+        return self.run("UPDATE claims SET until = ? WHERE place = ? AND login = ?", until, place, login).rowcount > 0
 
     def release(self, place, login):
         return self.run("DELETE FROM claims WHERE place = ? AND login = ?", place, login).rowcount > 0

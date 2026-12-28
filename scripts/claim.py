@@ -7,10 +7,21 @@
                                                        no band: the server picks the best open one;
                                                        --route automation|local|economical|advanced
   python -I scripts/claim.py packet <where>
-  python -I scripts/claim.py submit <source.cpp> [--model NAME]
+  python -I scripts/claim.py status                    your level, what is missing to the next, your claims
+  python -I scripts/claim.py check <source.cpp ...>    the server's checks, here and free: nothing is sent
+  python -I scripts/claim.py submit <source.cpp ...> --model NAME [--minutes N] [--checks N]
+                                    [--tokens-in N] [--tokens-out N]    one or a whole batch
+  python -I scripts/claim.py extend <where>             in a claim's last hour: renew it to its full length
   python -I scripts/claim.py giveup <where> [reason ...]
   python -I scripts/claim.py flag <where> <text ...>
   python -I scripts/claim.py message <text ...>
+  python -I scripts/claim.py auto [--batch N] [--per-day N] [--stop-at-usage PERCENT] [--hours 22-8]
+                                  [--route R] [--off]  your person's limits for a background run
+  python -I scripts/claim.py next [--usage PERCENT]    the next batch inside those limits, or `stop` and why
+  python -I scripts/claim.py log                       your work by day, from build/claim/log.csv
+
+The server dates every submission. `--model`, `--minutes`, `--checks` and the tokens are your report: they
+show on the site beside your work. Say only what you know; leave out what you would have to guess.
 
 The server is ORAS_SERVER (or --server), remembered after `join` or `key`. Your key is kept in
 build/claim/ (outside git) and sent to that server only.
@@ -21,6 +32,7 @@ the server judges, and a submission that fails there counts against your daily l
 the text of your source is sent. Never put game bytes or disassembly in a reason, flag or message.
 """
 import argparse
+import csv
 import json
 import os
 import re
@@ -29,10 +41,14 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / "build" / "claim"
+DOWN = ("the claim server is not answering ({}: {}).\nThis is not your fault and your setup is fine: it runs on a "
+        "volunteer's PC. Try again later, or ask on the project's Discord. Its state: "
+        "https://lovinitvernon.github.io/oras-decomp/#live\nYour sources stay here; `claim.py check` works without it.")
 LINE = re.compile(r"^[ \t]*(?://|/\*)![ \t]*(\S+)[ \t]+(\S+)((?:[ \t]+\w+=\S+)*)", re.M)
 
 
@@ -85,9 +101,11 @@ class Client:
                 except ValueError:
                     after = 10
                 raise TooMany(f"refused (429): {why or e.reason}", after)
+            if e.code in (502, 503, 504) and not why:       # the proxy answers, the server behind it does not
+                raise SystemExit(DOWN.format(self.server, f"{e.code} {e.reason}"))
             raise SystemExit(f"refused ({e.code}): {why or e.reason}")
         except urllib.error.URLError as e:
-            raise SystemExit(f"{self.server} does not answer: {e.reason}")
+            raise SystemExit(DOWN.format(self.server, e.reason))
 
 
 def read_source(path):
@@ -126,6 +144,141 @@ def answer_of(path, text):
     return f"```cpp\n// file: {rel}\n{text if text.endswith(chr(10)) else text + chr(10)}```\n"
 
 
+# a background run: the person's limits, kept in build/claim/auto.json, and a dated log of the work
+
+def write_log(state, event, where, result, model=None, now=None):
+    path = Path(state) / "log.csv"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    new = not path.exists()
+    with open(path, "a", encoding="utf-8", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        if new:
+            w.writerow(["time", "event", "where", "result", "model"])
+        w.writerow([(now or datetime.now().astimezone()).isoformat(timespec="seconds"), event, where, result, model or ""])
+
+
+def read_log(state):
+    path = Path(state) / "log.csv"
+    if not path.exists():
+        return []
+    with open(path, encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def read_auto(state):
+    path = Path(state) / "auto.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+def hours_of(text):
+    m = re.fullmatch(r"(\d{1,2})-(\d{1,2})", text)
+    if not m or int(m[1]) > 23 or int(m[2]) > 24 or int(m[1]) == int(m[2]):
+        raise argparse.ArgumentTypeError("hours look like 22-8 (from 22:00 to 08:00)")
+    return [int(m[1]), int(m[2]) % 24]
+
+
+def why_stop(auto, done_today, usage, now):
+    """why a background run must rest now, or None when it may go on."""
+    if auto is None:
+        return "no limits yet: ask your person, then set them with claim.py auto"
+    if auto.get("hours"):
+        a, b = auto["hours"]
+        if not (a <= now.hour < b if a < b else now.hour >= a or now.hour < b):
+            return f"outside your person's hours ({a}:00 to {b}:00)"
+    if auto.get("per_day") and done_today >= auto["per_day"]:
+        return f"today's {auto['per_day']} functions are done; go on tomorrow"
+    limit = auto.get("stop_at_usage")
+    if limit is not None:
+        if usage is None:
+            return (f"your person wants a stop at {limit} % usage: look up your plan's usage and pass --usage N. "
+                    "If you cannot see it, ask your person for the number or a limit per day instead; never guess")
+        if usage >= limit:
+            return f"usage is {usage:g} %, your person's limit is {limit} %"
+    return None
+
+
+def print_claims(got, out=print):
+    for f in got["claimed"]:
+        out(f"{f['where']}  {f['size']} B  ({f['band']}" + (f", {f['route']})" if f.get("route") else ")"))
+    out(f"yours for {got['minutes']} minutes or more (each line's route sets it); extend in the last hour, "
+        "give up what you will not finish")
+
+
+def next_batch(c, usage, now=None, out=print):
+    """0 with work to do, 3 when the run must rest."""
+    now = now or datetime.now().astimezone()
+    auto = read_auto(c.state)
+    today = {r["where"] for r in read_log(c.state) if r["event"] == "submit" and r["result"] == "match"
+             and r["time"][:10] == now.isoformat()[:10]}
+    held = c.call("/v1/whoami", {})["claims"] if auto is not None else []
+    why = why_stop(auto, len(today), usage, now)
+    if why:
+        out(f"stop: {why}")
+        if held:
+            out("still yours: finish or give up " + ", ".join(h["where"] for h in held))
+        return 3
+    if held:
+        out("finish these first:")
+        for h in held:
+            out(f"{h['where']}  {h['minutes_left']} minutes left")
+        return 0
+    count = auto["batch"]
+    if auto.get("per_day"):
+        count = min(count, auto["per_day"] - len(today))
+    doc = {"count": count}
+    if auto.get("route"):
+        doc["route"] = auto["route"]
+    print_claims(c.call("/v1/claim", doc), out)
+    return 0
+
+
+def submit_all(c, a, check=None, sleep=time.sleep, out=print):
+    """send every source that is an honest MATCH here; one bad file does not hold up the rest."""
+    check = check or local_check
+    report = {"tokens_in": a.tokens_in, "tokens_out": a.tokens_out, "compile_attempts": a.checks,
+              "seconds": None if a.minutes is None else round(a.minutes * 60)}
+    if len(a.source) > 1 and any(v is not None for v in report.values()):
+        raise SystemExit("--minutes, --checks and tokens belong to one function: send that one alone, or leave them out")
+    good = 0
+    for path in a.source:
+        try:
+            where, symbol, flagset, text = read_source(path)
+            why = check(path, where, symbol, flagset)
+            if why:
+                raise SystemExit(why)
+            doc = {"where": where, "answer": answer_of(path, text)}
+        except (SystemExit, OSError) as e:
+            out(f"{path}: not sent: {e}")
+            continue
+        if a.model:
+            doc["model"] = a.model
+        doc.update({k: v for k, v in report.items() if v is not None})
+        for last in (False, False, True):
+            try:
+                got = c.call("/v1/submit", doc)
+                break
+            except TooMany as e:                # asked too often: wait as the server says, then go on
+                if last:
+                    raise
+                sleep(min(e.after, 60))
+            except SystemExit as e:             # refused: this one only, unless the server is gone
+                if str(e).startswith("refused"):
+                    got = None
+                    out(f"{where}: {e}")
+                    break
+                raise
+        if got is None:
+            continue
+        good += got["status"] == "match"
+        write_log(c.state, "submit", where, got["status"], a.model)
+        out(f"{where}: {got['status']}" + (f" ({got['note']})" if got.get("note") else "")
+            + ("  counted" if got.get("counted") else "")
+            + (f"  promoted to tier {got['promoted_to']}" if got.get("promoted_to") else ""))
+    if len(a.source) > 1:
+        out(f"{good} of {len(a.source)} verified")
+    return 0 if good == len(a.source) else 1
+
+
 def join(c, out=print, sleep=time.sleep):
     out("Joining records two confirmations under your GitHub login:")
     out("  1. you accept the contributor terms (GET /v1/terms on the server, server/TERMS.md here)")
@@ -156,16 +309,29 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--server")
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name in ("join", "key", "whoami", "bands", "board"):
+    for name in ("join", "key", "whoami", "status", "bands", "board", "log"):
         sub.add_parser(name)
     s = sub.add_parser("claim")
     s.add_argument("what", nargs="?")
     s.add_argument("--count", type=int)
     s.add_argument("--route", choices=["automation", "local", "economical", "advanced"])
     sub.add_parser("packet").add_argument("where")
+    sub.add_parser("extend").add_argument("where")
     s = sub.add_parser("submit")
-    s.add_argument("source")
+    s.add_argument("source", nargs="+")
     s.add_argument("--model", default=os.environ.get("ORAS_MODEL"))
+    s.add_argument("--minutes", type=float)
+    for name in ("--checks", "--tokens-in", "--tokens-out"):
+        s.add_argument(name, type=int)
+    sub.add_parser("check").add_argument("source", nargs="+")
+    s = sub.add_parser("auto")
+    s.add_argument("--batch", type=int)
+    s.add_argument("--per-day", type=int)
+    s.add_argument("--stop-at-usage", type=int)
+    s.add_argument("--hours", type=hours_of)
+    s.add_argument("--route", choices=["local", "economical", "advanced"])
+    s.add_argument("--off", action="store_true")
+    sub.add_parser("next").add_argument("--usage", type=float)
     for name in ("giveup", "flag"):
         s = sub.add_parser(name)
         s.add_argument("where")
@@ -186,6 +352,51 @@ def main(argv=None):
         print(f"kept; you are {c.call('/v1/whoami', {})['login']}")
     elif a.cmd == "whoami":
         show(c.call("/v1/whoami", {}))
+    elif a.cmd == "status":
+        me = c.call("/v1/whoami", {})
+        print(f"{me['login']}: tier {me['tier']}, {me['matches']} matches that count, {me['bytes']} bytes")
+        print("next tier: " + (str(me["next_tier"]) if me.get("next_tier") else "none, this is the highest"))
+        print(f"you may hold {me['limits']['claims']} claims and send {me['limits']['submissions_a_day']} a day")
+        for h in me["claims"]:
+            print(f"  yours: {h['where']}  {h['minutes_left']} minutes left")
+    elif a.cmd == "check":
+        bad = 0
+        for path in a.source:
+            try:
+                where, symbol, flagset, _ = read_source(path)
+                why = local_check(path, where, symbol, flagset)
+            except (SystemExit, OSError) as e:
+                where, why = path, str(e)
+            bad += bool(why)
+            print(f"{where}: {'MATCH, ready to submit' if not why else why}")
+        print(f"{len(a.source) - bad} of {len(a.source)} ready")
+        return 1 if bad else 0
+    elif a.cmd == "log":
+        days = {}
+        for r in read_log(c.state):
+            d = days.setdefault(r["time"][:10], {"match": 0, "not": 0, "giveup": 0})
+            d["giveup" if r["event"] == "giveup" else "match" if r["result"] == "match" else "not"] += 1
+        for d, n in sorted(days.items()):
+            print(f"{d}  {n['match']} verified, {n['not']} not verified, {n['giveup']} given up")
+        print("the site shows what counted: https://lovinitvernon.github.io/oras-decomp/stats.html" if days else "nothing logged yet")
+    elif a.cmd == "auto":
+        path = c.state / "auto.json"
+        if a.off:
+            path.unlink(missing_ok=True)
+            print("background run is off")
+            return 0
+        given = {k: getattr(a, k) for k in ("batch", "per_day", "stop_at_usage", "hours", "route") if getattr(a, k) is not None}
+        if any(given.get(k, 1) < 1 for k in ("batch", "per_day", "stop_at_usage")) or given.get("stop_at_usage", 1) > 100:
+            raise SystemExit("numbers start at 1, and usage ends at 100")
+        auto = {"batch": 5, **(read_auto(c.state) or {}), **given}
+        if given:
+            if not auto.get("per_day") and not auto.get("stop_at_usage"):
+                raise SystemExit("a background run needs an end: --per-day N, --stop-at-usage PERCENT, or both")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(auto, indent=1) + "\n", encoding="utf-8")
+        print(json.dumps(auto) if given or path.exists() else "no background run set up")
+    elif a.cmd == "next":
+        return next_batch(c, a.usage)
     elif a.cmd == "bands":
         for b in c.call("/v1/list_bands", {})["bands"]:
             print(f"{b['band']:>9}  {b['free']:>6} free of {b['functions']:>6}  {'' if b['you_may_claim'] else '(not your tier yet)'}")
@@ -197,30 +408,20 @@ def main(argv=None):
             doc["route"] = a.route
         if a.count:
             doc["count"] = a.count
-        got = c.call("/v1/claim", doc)
-        for f in got["claimed"]:
-            print(f"{f['where']}  {f['size']} B  ({f['band']}" + (f", {f['route']})" if f.get("route") else ")"))
-        print(f"yours for {got['minutes']} minutes; give up what you will not finish")
+        print_claims(c.call("/v1/claim", doc))
     elif a.cmd == "packet":
         show(c.call("/v1/packet", {"where": a.where}))
     elif a.cmd == "submit":
-        where, symbol, flagset, text = read_source(a.source)
-        why = local_check(a.source, where, symbol, flagset)
-        if why:
-            raise SystemExit(f"not sent: {why}")
-        doc = {"where": where, "answer": answer_of(a.source, text)}
-        if a.model:
-            doc["model"] = a.model
-        got = c.call("/v1/submit", doc)
-        print(f"{where}: {got['status']}" + (f" ({got['note']})" if got.get("note") else "")
-              + ("  counted" if got.get("counted") else "")
-              + (f"  promoted to tier {got['promoted_to']}" if got.get("promoted_to") else ""))
-        return 0 if got["status"] == "match" else 1
+        return submit_all(c, a)
+    elif a.cmd == "extend":
+        got = c.call("/v1/extend", {"where": a.where})
+        print(f"{got['extended']}: yours for another {got['minutes']} minutes")
     elif a.cmd == "giveup":
         doc = {"where": a.where}
         if a.text:
             doc["reason"] = " ".join(a.text)
         show(c.call("/v1/giveup", doc))
+        write_log(c.state, "giveup", a.where, " ".join(a.text)[:200])
     elif a.cmd == "flag":
         show(c.call("/v1/flag", {"where": a.where, "text": " ".join(a.text)}))
     elif a.cmd == "message":

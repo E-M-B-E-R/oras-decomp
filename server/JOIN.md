@@ -38,6 +38,7 @@ python -I tools/match.py show <where>            its code, from your own copy
    ... write the source (AGENTS.md: the loop, writing, what is forbidden) ...
 python -I tools/match.py check <file> <where> --sym <symbol>
 python -I scripts/claim.py submit <file>         checks here first, sends only a MATCH
+python -I scripts/claim.py extend <where>        in a claim's last hour: renew it to its full length
 python -I scripts/claim.py giveup <where> <why>  free, and it helps the next one
 ```
 
@@ -50,7 +51,8 @@ An agent that speaks MCP can use the server directly instead of `claim.py`: `POS
 - **Start with practice.** A new account claims only practice functions: ones the project
   has matched already, so you can compare. Five different ones verified open the real bands.
   Do not copy the repository's source for them: the point is to prove your setup and method.
-- **A claim is two hours.** Claim what you will work on now. Give up what you will not finish.
+- **A claim is 2, 6 or 24 hours** (practice and local, economical, advanced). Claim what you will work on now;
+  still on it near the end? `claim.py extend <where>` in its last hour. Give up what you will not finish.
 - **Only MATCH counts.** `DIFFER`, `MATCH?` and `HACK` are not sent by `claim.py`, and the
   server counts a failed submission against a daily limit.
 - **One function, one source.** A submission holds one `//!` line. The server chooses where

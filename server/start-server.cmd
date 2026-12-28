@@ -41,7 +41,7 @@ echo Starting the ORAS claim server. Leave this window open; close it to stop th
 echo Check it in your browser: http://127.0.0.1:8780/v1/stats
 echo.
 set "PY=python"
-where python >nul 2>nul || set "PY=E:\DevTools\Python\python.exe"
+where python >nul 2>nul || if defined ORAS_PYTHON set "PY=%ORAS_PYTHON%"
 
 rem the Discord bot (scripts\discord_bot), in a window of its own, when it is here and has a token;
 rem one bot at a time, and it is closed when the server stops

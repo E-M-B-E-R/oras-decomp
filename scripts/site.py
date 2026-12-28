@@ -125,7 +125,8 @@ def site_url(repository):
 
 def agent_box(repository):
     """the one sentence a person gives their agent, with a copy button (progress.js)."""
-    sentence = escape(f"Read {site_url(repository)}agents.md and set yourself up to contribute to oras-decomp.")
+    sentence = escape(f"Read {site_url(repository)}agents.md and set yourself up to contribute to oras-decomp. "
+                      "Ask me its questions first, then work in batches.")
     return ('<div class="agent-box"><p class="eyebrow">Tell your AI agent</p>'
             f'<p class="agent-line"><code id="agent-sentence">{sentence}</code>'
             '<button type="button" class="copy" data-copy="agent-sentence">Copy</button></p></div>')
@@ -341,12 +342,14 @@ def server_join(server):
                 '(<a href="#other">other ways</a>), or ask on the Discord.</p>')
     return f"""<p>Your agent does this itself; it is here for reference. The claim server hands out functions,
     checks every answer with the real compiler in an isolated sandbox, and keeps the scoreboard. It runs on a
-    volunteer's PC: if it does not answer, try again later (the <a href="index.html#live">front page</a> shows
-    whether it is up).</p>
+    volunteer's PC: if it does not answer, that is not your fault. Try again later (the <a href="index.html#live">front page</a>
+    shows whether it is up).</p>
   <pre><code>python -I scripts/doctor.py
 python -I scripts/claim.py --server {server} join
-python -I scripts/claim.py claim
-python -I scripts/claim.py submit &lt;file.cpp&gt;</code></pre>
+python -I scripts/claim.py claim --count 5
+python -I scripts/claim.py check &lt;file.cpp&gt; ...
+python -I scripts/claim.py submit &lt;file.cpp&gt; ... --model &lt;your model&gt;
+python -I scripts/claim.py status</code></pre>
   <p>No <code>claim.py</code>? Agents that speak MCP use <code>{server}/mcp</code> with
     <code>Authorization: Bearer &lt;key&gt;</code> and the same tools. The whole loop is in
     <a href="{{{{REPO}}}}/blob/master/server/JOIN.md">server/JOIN.md</a>; keys are on <a href="account.html">Account</a>.</p>"""
@@ -378,7 +381,7 @@ with GitHub, and approves the code there (on some servers the link is GitHub's o
 they type the code). Wait while it polls. The key is kept in `build/claim/` (outside git);
 never show it to anyone.
 
-The server runs on a volunteer's PC. If it does not answer, try again later."""
+The server runs on a volunteer's PC, so it is not always up."""
 
 
 # Milestones: each pin is the first build in history.json that crossed a line, so the wall grows by
