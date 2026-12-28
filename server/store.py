@@ -132,7 +132,7 @@ class Store:
         # added after the first release: a submission's route and size band (server/route.py),
         # so the success rate of each route can move work between routes
         have = {r[1] for r in self.db.execute("PRAGMA table_info(submissions)")}
-        for column in ("route", "band"):
+        for column in ("route", "band", "near"):         # near: a closest try, sent to be shared, not as a match
             if column not in have:
                 self.db.execute(f"ALTER TABLE submissions ADD COLUMN {column} TEXT")
         # efficiency (docs/findings/platform-roadmap.md R3). measured here: claim_since (when the

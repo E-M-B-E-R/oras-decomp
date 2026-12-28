@@ -1,5 +1,10 @@
 # Scripts
 
+`scripts/` and `tools/` are two folders on purpose. `tools/` is the general toolkit: it works for any
+3DS game's decompilation and has its own repository, so other projects can use it too. `scripts/` is
+what only this game needs. Helping out? You need `doctor.py` and `claim.py` from here and `match.py`
+from `tools/`, nothing else.
+
 What each script here is for. Run them from the repository's root with `python -I scripts/<name>.py`. The start of each file says how to use it. The general matching tools are in `tools/`.
 
 ## Join and send in matches

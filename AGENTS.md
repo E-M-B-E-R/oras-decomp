@@ -159,6 +159,8 @@ Maintain one authoritative project history on `master` rather than indefinitely 
 
 7. **Push after every group.** Push completed work to `master` as soon as it passes its checks (step 4, and step 5 for matches), at the latest when a group is done and always before you stop, so CI publishes the progress and everyone builds on it. Do not start the next group while a checked one is only on your PC. Tools, scripts and findings that would help others count too: put them in the project, not in a private folder, without paths of your own PC. Pull first, and merge rather than rebase commits that are already pushed. Do not leave finished work on a branch.
 
+   The claim server is live for others: change `server/*.py` or `scripts/runner.py` only when it is needed, and collect such changes into one update ([server/README.md](server/README.md), Keep it running). Reserve what you work on (`python scripts/research_queue.py claim <where> --agent <name>`), so the server does not hand it to a helper.
+
 8. **Report concise results.** Report newly matched functions, newly matched bytes, meaningful research discoveries, remaining blockers and the exact continuation point. Do not repeat information already recorded in project documentation.
 
 9. **Obtain maintainer approval for destructive actions.** Never rewrite history, reset existing branches, discard uncommitted work, or delete a branch that holds work not in `master` without explicit maintainer approval. Never force-push.

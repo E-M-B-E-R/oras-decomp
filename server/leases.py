@@ -10,8 +10,10 @@ the runner honour) see each other.
 it opens its own connection for every call (the server's threads and the verifier's thread
 never share one), and never writes over another agent's lease that has not expired.
 """
+import re
 import sqlite3
 import time
+from pathlib import Path
 
 AGENT = "server:"
 
@@ -74,16 +76,84 @@ class LocalLeases:
             d.close()
 
 
-def near_misses(path, version):
+def distance(diffs, size, game):
+    """words from a match, as tools/attempts.py counts them: a wrong length is one differing word
+    there, so a function with nothing in it would look close; here every missing word counts."""
+    if not size or not game or size == game:
+        return diffs
+    return diffs + max(0, abs(game - size) // 4 - 1)
+
+
+def near_misses(path, version, sizes=None):
     """{where: fewest words differing} of every function with an attempt that compiled and
-    differs: the permuter's candidates (route `automation`)."""
+    differs: the permuter's candidates (route `automation`). sizes: {where: the game's bytes}."""
     d = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     try:
-        rows = d.execute("SELECT func, MIN(diffs) FROM attempt WHERE version = ? AND status = 'differ' "
-                         "AND diffs IS NOT NULL GROUP BY func", (version,)).fetchall()
+        rows = d.execute("SELECT func, size, MIN(diffs) FROM attempt WHERE version = ? AND status = 'differ' "
+                         "AND diffs IS NOT NULL GROUP BY func, size", (version,)).fetchall()
     finally:
         d.close()
-    return {where_of(f): n for f, n in rows}
+    out = {}
+    for f, size, n in rows:
+        w = where_of(f)
+        n = distance(n, size, (sizes or {}).get(w))
+        out[w] = min(n, out.get(w, n))
+    return out
+
+
+COMMENT = re.compile(r'"(?:\\.|[^"\\\n])*"|/\*.*?\*/|//[^\n]*', re.S)
+NAMED = re.compile(r"^[ \t]*(?://|/\*)![ \t]*(\S+)", re.M)
+RAW = re.compile(r"\b(?:__)?asm\b|\bDC[BWD]\b|(?:0x[0-9A-Fa-f]{6,8}\s*,\s*){3}")    # machine code or a table, not a source
+SOURCE_MAX = 6000
+
+
+def _same(name, where):
+    try:
+        return key(name) == key(where)
+    except ValueError:
+        return False
+
+
+INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"\n]+)"', re.M)
+
+
+def best_try(path, version, where, headers=None, game=None):
+    """the closest source anybody tried that compiles and is not a match yet, by a helper (the
+    verify host's import records those too) or here: {words_differing, day, text}, or None.
+    comments are taken out: they are free text of someone else's. of a source with several
+    functions, what stands before the first and this one's part are given (`excerpt`). one with
+    machine code or a table in it is not. headers: the project's include folder; a try that
+    includes a file which is not there comes last, and names it (`missing_headers`)."""
+    second = None
+    d = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        rows = d.execute("SELECT text, size, MIN(diffs), MAX(at) FROM attempt WHERE version = ? AND func = ? AND status = 'differ' "
+                         "AND diffs > 0 GROUP BY text", (version, key(where))).fetchall()
+    finally:
+        d.close()
+    tries = sorted(((distance(n, size, game), -at, name) for name, size, n, at in rows))[:5]
+    for diffs, at, name in tries:
+        at = -at
+        for f in sorted((Path(path).parent / "sources").glob(f"{name}.*")):
+            text = f.read_text(encoding="utf-8", errors="replace")
+            marks, excerpt = list(NAMED.finditer(text)), False
+            if len(marks) > 1:
+                mine = [n for n, m in enumerate(marks) if _same(m.group(1), where)]
+                if len(mine) != 1:
+                    continue
+                n = mine[0]
+                text = text[:marks[0].start()] + text[marks[n].start():marks[n + 1].start() if n + 1 < len(marks) else None]
+                excerpt = True
+            text = COMMENT.sub(lambda m: m.group(0) if m.group(0).startswith('"') else " ", text)
+            text = "\n".join(line.rstrip() for line in text.splitlines() if line.strip())
+            if text and len(text) <= SOURCE_MAX and not RAW.search(text):
+                missing = [h for h in INCLUDE.findall(text) if headers and not (Path(headers) / h).is_file()]
+                found = {"words_differing": diffs, "day": time.strftime("%Y-%m-%d", time.gmtime(at)), "text": text,
+                        **({"excerpt": True} if excerpt else {}), **({"missing_headers": missing} if missing else {})}
+                if not missing:
+                    return found
+                second = second or found
+    return second
 
 
 def error_notes(path, version):

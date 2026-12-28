@@ -132,6 +132,88 @@ class WorkTests(Base):
         with self.assertRaises(ValueError):
             w.refresh("<html>not found</html>")
 
+    TOPICS = json.dumps({"topics": [
+        {"id": "extra", "name": "Extra", "what": "a module", "needed": 2, "why": "w", "modules": ["DllX"], "classes": []},
+        {"id": "first", "name": "First", "what": "a class", "needed": 1, "modules": [], "classes": ["a::"]},
+        {"id": "rest", "name": "Rest", "needed": None, "modules": ["code.bin"], "classes": []}]})
+
+    def test_work_can_be_asked_for_by_a_part_of_the_game(self):
+        self.user("ann", tier=1)
+        t = self.core.topics
+        t.load(self.TOPICS)
+        got = self.core.list_topics()
+        self.assertEqual([x["id"] for x in got["topics"]], ["first", "extra", "rest"])        # needed first
+        self.assertEqual(got["needed_now"], ["first", "extra"])
+        extra = got["topics"][1]
+        self.assertEqual((extra["open"], extra["free"]), (1, 1))
+        self.assertEqual([c["where"] for c in self.core.claim(self.u(), topic="extra", count=9)["claimed"]], ["DllX:0x00000180"])
+        with self.assertRaisesRegex(Refused, "another topic"):
+            self.core.claim(self.u(), topic="dllx")                       # the same functions, by module
+        with self.assertRaisesRegex(Refused, "no topic"):
+            self.core.claim(self.u(), topic="battels")
+        for bad in ('{"topics": []}', '[]', '{"topics": [{"id": "needed", "name": "x"}]}', '{"topics": [{"id": "ab", "name": "x", "modules": "DllX"}]}'):
+            with self.assertRaises(ValueError):
+                t.load(bad)
+        self.assertEqual(len(t.list), 3)                                  # a bad file changes nothing
+
+    def test_the_project_s_own_topics_are_sound(self):
+        from server.topics import parse
+        root = Path(__file__).resolve().parents[1]
+        topics = parse((root / "config" / "topics.json").read_text(encoding="utf-8"))
+        work = Work(root / "config" / "as-v1.4")
+        modules = {m for m, _, _ in work.facts.values()}
+        for t in topics:
+            self.assertEqual([m for m in t["modules"] if m not in modules], [], t["id"])
+            for c in t["classes"]:
+                self.assertTrue(any(k.startswith(c) for _, k, _ in work.facts.values()), c)
+
+    def test_a_close_try_is_shared_and_never_a_strike(self):
+        self.user("ann", tier=1)
+        self.user("bob", tier=1)
+        where = "0x00100040"
+        self.core.best = lambda w: {"words_differing": 3, "day": "2026-12-27", "text": "int f() { return 1; }"}
+        self.core.claim(self.u(), where=where)
+        self.verifier.next = {"status": "differ", "diffs": 3, "size": 256, "note": "3 words differ", "tricks": []}
+        got = self.core.submit(self.u(), where, "x", near=True)
+        self.assertTrue(got["shared"])
+        self.assertEqual((self.u()["strikes"], self.core._since("ann", 86400, failed=True)), (0, 0))
+        self.assertEqual([c["where"] for c in self.core.claim(self.u("bob"), topic="almost-done")["claimed"]], [where])
+        self.assertEqual(self.core.packet(self.u("bob"), where)["closest_try"]["words_differing"], 3)
+        self.verifier.next = {"status": "match", "diffs": 0, "size": 256, "note": None, "tricks": []}
+        self.assertTrue(self.core.submit(self.u("bob"), where, "x", near=True)["counted"])     # closer than they thought
+
+    def test_a_check_in_another_thread_is_recorded(self):
+        import sqlite3
+        import types
+        from server.verify import own_connections
+        path = str(Path(self.tmp.name) / "a.sqlite")
+        store = types.SimpleNamespace(_db=None)
+
+        def one():                      # as tools/attempts.py: one connection a process
+            if store._db is None:
+                store._db = sqlite3.connect(path)
+                store._db.execute("CREATE TABLE IF NOT EXISTS t (x)")
+            return store._db
+        store.db = one
+        own_connections(store)
+        own_connections(store)          # twice does no harm
+        store.db().execute("SELECT * FROM t").fetchall()
+        failed = []
+
+        def work():
+            try:
+                with store.db() as d:
+                    d.execute("INSERT INTO t VALUES (1)")
+            except sqlite3.Error as e:
+                failed.append(e)
+            store.db().close()
+        t = threading.Thread(target=work)
+        t.start()
+        t.join()
+        self.assertEqual(failed, [])
+        self.assertEqual(store.db().execute("SELECT COUNT(*) FROM t").fetchone()[0], 1)
+        store.db().close()
+
     def test_open_practice_and_what_is_left_out(self):
         w = self.core.work
         self.assertEqual(sorted(w.open), ["0x00100000", "0x00100040", "0x00100140", "DllX:0x00000180"])
@@ -370,7 +452,7 @@ class WebTests(Base):
         self.assertEqual((code, init["result"]["protocolVersion"]), (200, "2025-03-26"))
         self.assertEqual(self.call("/mcp", {"jsonrpc": "2.0", "method": "notifications/initialized"})[0], 202)
         names = [t["name"] for t in rpc("tools/list", key=None)[1]["result"]["tools"]]
-        self.assertEqual(names, ["whoami", "list_bands", "claim", "packet", "submit", "extend", "giveup", "flag", "message_maintainers"])
+        self.assertEqual(names, ["whoami", "list_bands", "list_topics", "claim", "packet", "submit", "extend", "giveup", "flag", "message_maintainers"])
         self.assertEqual(rpc("tools/call", {"name": "claim", "arguments": {"band": "0-64"}}, key=None)[0], 401)
         code, out = rpc("tools/call", {"name": "claim", "arguments": {"band": "513-1024"}})
         got = json.loads(out["result"]["content"][0]["text"])

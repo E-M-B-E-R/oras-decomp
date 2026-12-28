@@ -123,6 +123,34 @@ def site_url(repository):
     return f"https://{owner.lower()}.github.io/{name}/"
 
 
+def topics():
+    """(the topics of config/topics.json with what is open, the way the claim server counts them)."""
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from server.topics import Topics
+    from server.work import Work
+    work = Work(ROOT / "config" / report.VERSION)
+    return Topics(work.facts, (ROOT / "config" / "topics.json").read_text(encoding="utf-8")).summary(work.open, set(), {})
+
+
+def topic_table():
+    """what people can work on, for the Join page: no account and no running server needed to read it."""
+    rows = []
+    for t in topics():
+        mark = f' <span class="needed">needed {t["needed"]}</span>' if t["needed"] is not None else ""
+        rows.append(f'<tr><th scope="row">{escape(t["name"])}{mark}</th><td>{escape(t["what"] or "")}</td>'
+                    f'<td>{t["open"]:,}</td><td>{t["done_percent"] or 0:.0f}%</td><td><code>{escape(t["id"])}</code></td></tr>')
+    return ('<div class="table-wrap panel"><table class="topic-table"><thead><tr><th scope="col">Part of the game</th>'
+            '<th scope="col">What it is</th><th scope="col">Functions open</th><th scope="col">Done</th>'
+            f'<th scope="col">Topic</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>')
+
+
+def topic_list():
+    """the same for agents.md, short."""
+    return "\n".join(f"- **{t['name']}** (`{t['id']}`)" + (f", needed {t['needed']}: {t['why']}." if t["needed"] is not None
+                     else f": {t['what']}.") for t in topics())
+
+
 def agent_box(repository):
     """the one sentence a person gives their agent, with a copy button (progress.js)."""
     sentence = escape(f"Read {site_url(repository)}agents.md and set yourself up to contribute to oras-decomp. "
@@ -516,6 +544,7 @@ def render(progress, repository, server="", history=None):
         "VERSION_CARDS": version_cards(progress["versions"]),
         "HEADLINE": headline(progress["versions"]),
         "AGENT_BOX": agent_box(repository),
+        "TOPIC_TABLE": topic_table(),
         "TIER_TABLE": tier_table(),
         "ACCOUNT_BUTTON": account_button(escape(server_url(server), quote=True)),
         "TIERS": tiers(),
@@ -554,7 +583,7 @@ def render(progress, repository, server="", history=None):
     # the instructions the one sentence points agents to: plain Markdown, no HTML escaping
     plain = server_url(server)
     text = (SITE / "agents.md").read_text(encoding="utf-8")
-    for key, value in {"AGENT_JOIN": agent_join(plain, url), "REPO": url, "REPO_NAME": repository.split("/")[1],
+    for key, value in {"TOPICS": topic_list(), "AGENT_JOIN": agent_join(plain, url), "REPO": url, "REPO_NAME": repository.split("/")[1],
                        "SITE": site_url(repository)}.items():
         text = text.replace("{{" + key + "}}", value)
     if re.search(r"\{\{[A-Z_]+\}\}", text):

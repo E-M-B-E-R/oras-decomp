@@ -62,6 +62,14 @@ $script:bot = $null
 $script:check = $null
 $script:wanted = $false
 $script:botNoted = $false
+$script:clickRunsCheck = $false          # what a click on the last note does
+$script:checkNoted = [datetime]::MinValue
+$script:answered = Get-Date              # when the server last answered
+$script:asked = [datetime]::MinValue
+$script:silentNoted = $false
+$reportFile = Join-Path $serverDir "security.json"
+$CheckDays = 7                           # server/security.py MAX_AGE
+$WarnDays = 2                            # say so this long before it runs out, twice a day
 
 function Write-Trace([string]$text) {
     Add-Content -Path $trayLog -Encoding utf8 -Value ("{0:yyyy-MM-dd HH:mm:ss}  {1}" -f (Get-Date), $text)
@@ -70,6 +78,7 @@ function Write-Trace([string]$text) {
 function Show-Note([string]$title, [string]$text, [string]$kind = "Info") {
     Write-Trace "$title. $text"
     if ($text.Length -gt 240) { $text = $text.Substring(0, 240) + "..." }
+    $script:clickRunsCheck = $false
     $tray.ShowBalloonTip(10000, $title, $text, [Windows.Forms.ToolTipIcon]::$kind)
 }
 
@@ -166,6 +175,44 @@ function Start-Check {
     Update-State
 }
 
+# when the last passed security check runs out, or $null; the server stops itself then
+function Get-CheckEnd {
+    try {
+        $r = Get-Content $reportFile -Raw -Encoding utf8 | ConvertFrom-Json
+        if (-not $r.ok) { return $null }
+        return [DateTimeOffset]::FromUnixTimeSeconds([long]$r.time).LocalDateTime.AddDays($CheckDays)
+    } catch { return $null }
+}
+
+# a note before the check runs out, while the server still runs, so nobody finds it offline
+function Show-CheckNote {
+    $end = Get-CheckEnd
+    if (-not $end -or -not (Test-Running $script:server)) { return }
+    if ((Get-Date) -lt $end.AddDays(-$WarnDays) -or (Get-Date) -lt $script:checkNoted.AddHours(12)) { return }
+    $script:checkNoted = Get-Date
+    Show-Note "Safety check needed before $($end.ToString('dddd HH:mm'))" "Click here to run it now. Helpers are offline for about 5 minutes, then everything starts again by itself." "Warning"
+    $script:clickRunsCheck = $true
+}
+
+# a server that runs but answers nobody (it once hung for days while starting)
+function Test-Answers {
+    if (-not (Test-Running $script:server)) { $script:answered = Get-Date; $script:silentNoted = $false; return }
+    if ((Get-Date) -lt $script:asked.AddMinutes(1)) { return }
+    $script:asked = Get-Date
+    try {
+        $q = [Net.WebRequest]::Create("http://127.0.0.1:$Port/healthz")
+        $q.Timeout = 2000; $q.ReadWriteTimeout = 2000; $q.Proxy = $null
+        $q.GetResponse().Close()
+        if ($script:silentNoted) { Show-Note "The claim server answers again" "Helpers can go on." }
+        $script:answered = Get-Date; $script:silentNoted = $false
+    } catch {
+        if (-not $script:silentNoted -and (Get-Date) -gt $script:answered.AddMinutes(10)) {
+            $script:silentNoted = $true
+            Show-Note "The claim server does not answer" "It runs, but nobody gets through since $($script:answered.ToString('HH:mm')). Right-click the icon and choose Restart server and bot." "Error"
+        }
+    }
+}
+
 function New-Dot([string]$hex) {
     $b = New-Object Drawing.Bitmap 32, 32
     $g = [Drawing.Graphics]::FromImage($b)
@@ -183,6 +230,8 @@ function New-Dot([string]$hex) {
 $icons = @{ running = New-Dot "#2e9e5b"; stopped = New-Dot "#7a7f87"; checking = New-Dot "#d99a1e" }
 
 function Update-State {
+    Test-Answers
+    Show-CheckNote
     # a finished security check: start again when it passed
     if ($script:check -and $script:check.HasExited) {
         $code = $script:check.ExitCode
@@ -198,7 +247,8 @@ function Update-State {
     if ($script:wanted -and $script:server -and $script:server.HasExited) {
         $script:wanted = $false
         Stop-Tree $script:bot
-        Show-Note "The claim server stopped" ((Get-LastLine $serveLog) + " If the security check expired, choose Run security check.") "Warning"
+        Show-Note "The claim server stopped" ((Get-LastLine $serveLog) + " Click here to run the safety check; it starts the server again when it passes.") "Warning"
+        $script:clickRunsCheck = $true
     }
     if ((Test-Running $script:server) -and $script:bot -and $script:bot.HasExited -and -not $script:botNoted) {
         $script:botNoted = $true
@@ -216,6 +266,8 @@ function Update-State {
     $tray.Icon = $icon
     $tray.Text = "ORAS claim server: $state"
     $header.Text = "ORAS claim server: $state"
+    $end = Get-CheckEnd
+    if ($end) { $header.Text += "  (safety check good until $($end.ToString('ddd d MMM HH:mm')))" }
     $busy = Test-Running $script:check
     $startItem.Text = $(if (Test-Running $script:server) { "Restart server and bot" } else { "Start server and bot" })
     $startItem.Enabled = -not $busy
@@ -245,13 +297,16 @@ $startItem = $menu.Items.Add("Start server and bot")
 $startItem.Add_Click({ Invoke-Safely { Stop-All; Start-All } })
 $stopItem = $menu.Items.Add("Stop server and bot")
 $stopItem.Add_Click({ Invoke-Safely { Stop-All } })
-$checkItem = $menu.Items.Add("Run security check...")
-$checkItem.Add_Click({
+function Invoke-CheckQuestion {
+    if (Test-Running $script:check) { return }
     $ok = [Windows.Forms.MessageBox]::Show(
         "This stops the claim server and the Discord bot, runs the security check (several minutes; close any other Windows Sandbox first), and starts them again when it passes.",
         "Run security check", "OKCancel", "Information")
     if ($ok -eq "OK") { Invoke-Safely { Start-Check } }
-})
+}
+$checkItem = $menu.Items.Add("Run safety check...")
+$checkItem.Add_Click({ Invoke-CheckQuestion })
+$tray.Add_BalloonTipClicked({ if ($script:clickRunsCheck) { $script:clickRunsCheck = $false; Invoke-CheckQuestion } })
 [void]$menu.Items.Add("-")
 $menu.Items.Add("Quit").Add_Click({
     $ok = [Windows.Forms.MessageBox]::Show("Stop the claim server and the Discord bot, and remove this icon?", "Quit", "OKCancel", "Question")

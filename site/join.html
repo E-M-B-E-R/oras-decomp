@@ -5,10 +5,20 @@
   PC: the claim server only hands out work and checks what comes back.</p>
 <div id="start">{{AGENT_BOX}}</div>
 <nav class="jump" aria-label="On this page">
-  <a href="#need">What you need</a> <a href="#steps">Five steps</a> <a href="#join">Connect</a>
+  <a href="#topics">Pick a part</a> <a href="#need">What you need</a> <a href="#steps">Five steps</a> <a href="#join">Connect</a>
   <a href="#take">What your agent does</a> <a href="#tiers">Tiers</a> <a href="#background">Background run</a> <a href="#ground-rules">The rules</a>
   <a href="#other">Other ways</a>
 </nav>
+
+<section id="topics" aria-labelledby="topics-title">
+  <h2 id="topics-title">Pick a part of the game</h2>
+  <p>You don't need to know any code. Tell your agent something like &ldquo;I want to work on battles&rdquo;, or
+    &ldquo;whatever is needed most&rdquo;. It asks you at the start anyway.</p>
+  {{TOPIC_TABLE}}
+  <p><b>Almost done</b> is a topic too: functions somebody already got within a few words. Your agent gets that try and
+    finishes it. If you know the code, ask for a module (<code>DllGts</code>), a class (<code>nn::nex</code>), an address,
+    a size band or a route.</p>
+</section>
 
 <section id="need" aria-labelledby="need-title">
   <h2 id="need-title">What you need</h2>
@@ -55,8 +65,9 @@ python -m pip install capstone</code></pre></li>
     <code>scripts/claim.py</code> and, for agents that speak MCP, tools on <code>POST /mcp</code>.</p>
   <dl class="glossary">
     <dt>bands</dt><dd>How much open work there is in each size band, and which ones your tier may take.</dd>
-    <dt>claim</dt><dd>Reserves one function or a batch (<code>--count 5</code>) for 2 to 24 hours, by size. The server picks the best open ones for you, or say what kind of
-      solver you are: <code>--route local|economical|advanced</code>.</dd>
+    <dt>claim</dt><dd>Reserves one function or a batch (<code>--topic battle --count 20</code>) for 2 to 24 hours, by size. Without a topic the server picks the best open ones,
+      or say what kind of solver you are: <code>--route local|economical|advanced</code>.</dd>
+    <dt>near</dt><dd>Shares your closest try when you are stuck, and gives the function back. The next one goes on from there. It never counts against you.</dd>
     <dt>packet</dt><dd>The briefing: its class and header, callees, matched functions that look alike, and what
       others already tried. The function's code itself comes from your own copy (<code>tools/match.py show</code>).</dd>
     <dt>check</dt><dd>Tests one file or a whole batch the way the server will, on your PC. Nothing is sent and nothing counts against you.</dd>
@@ -103,7 +114,7 @@ int Meter_Add(Meter* m, int amount)
   <p>Tell your agent you want a <b>background run</b>. It asks you how many functions a day, at what usage of your AI
     plan it should stop, and at which hours it may work. It keeps to those limits, works in batches and rests when one is
     reached.</p>
-  <pre><code>python -I scripts/claim.py auto --per-day 40 --stop-at-usage 50 --hours 22-8
+  <pre><code>python -I scripts/claim.py auto --topic battle --per-day 200 --stop-at-usage 50 --hours 22-8
 python -I scripts/claim.py next --usage 31</code></pre>
   <p>Every verified match shows on <a href="stats.html">the numbers page</a> with its date, your name (or anonymous, your
     choice on <a href="account.html">Account</a>) and the AI model that wrote it.</p>

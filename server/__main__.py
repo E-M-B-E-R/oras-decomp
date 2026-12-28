@@ -240,9 +240,19 @@ def main():
               f"compiles {'nowhere' if a.no_verify else 'in the isolated worker' if a.worker else 'unsandboxed' if a.no_sandbox else 'in the sandbox'})",
               flush=True)
         def newest(url=os.environ.get("ORAS_MATCHED_URL", MATCHED_URL)):
-            """every hour: the functions others matched since, so nobody gets one of them."""
+            """every hour: the functions others matched since, so nobody gets one of them, the
+            topics as they are on master, and the closest tries so far."""
             import urllib.request
             while url:
+                try:
+                    with urllib.request.urlopen(url.rsplit("/", 2)[0] + "/topics.json", timeout=60) as r:
+                        core.topics.load(r.read(1024 * 1024).decode("utf-8"))
+                except (OSError, ValueError, KeyError) as e:
+                    print(f"the project's topics were not read ({e}); the ones here stay", flush=True)
+                try:
+                    core.near = {**core.near, **core.near_now()}
+                except Exception as e:      # the attempts store is busy: the ones known stay
+                    print(f"the closest tries were not read ({type(e).__name__})", flush=True)
                 try:
                     with urllib.request.urlopen(url, timeout=60) as r:
                         n = core.work.refresh(r.read(64 * 1024 * 1024).decode("utf-8"))
@@ -327,15 +337,20 @@ def build(store, verifier, derived):
         v = config.VERSION
         kw = {"leases": leases.LocalLeases(attempts, v), "tried": lambda w: leases.tried(attempts, v, w),
               "notes": lambda: leases.error_notes_timed(attempts, v), "latest": lambda: leases.latest(attempts, v),
+              "best": lambda w: leases.best_try(attempts, v, w, ROOT / "include", work.sizes.get(w)),
               "local_efficiency": lambda: leases.efficiency(attempts, v, work.sizes)}
-        near = leases.near_misses(attempts, v)
+        near = leases.near_misses(attempts, v, work.sizes)
     else:
         near = {}
     router = Router(work, context.leads, near, strategy_targets())
     kw["near"] = near
-    return Core(store, work, verifier, context=context, router=router,
+    from .topics import Topics
+    kw["topics"] = Topics(work.facts, (ROOT / "config" / "topics.json").read_text(encoding="utf-8"))
+    core = Core(store, work, verifier, context=context, router=router,
                 service={"verify_host": verifier is not None and not getattr(verifier, "refuses", False),
                          "derived_context": derived, "attempts_store": attempts.is_file()}, **kw)
+    core.near_now = (lambda: leases.near_misses(attempts, v, work.sizes)) if attempts.is_file() else dict
+    return core
 
 
 if __name__ == "__main__":

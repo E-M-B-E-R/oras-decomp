@@ -3,6 +3,8 @@
   python -I scripts/claim.py join                      sign in through GitHub; keeps your key here
   python -I scripts/claim.py key                       keep a key a maintainer gave you (read from stdin)
   python -I scripts/claim.py whoami | bands | board
+  python -I scripts/claim.py topics                    parts of the game to work on, what is needed most first
+  python -I scripts/claim.py claim --topic battle --count 20     or: needed, almost-done, DllGts, nn::nex
   python -I scripts/claim.py claim [band or where] [--route R] [--count N]
                                                        no band: the server picks the best open one;
                                                        --route automation|local|economical|advanced
@@ -14,9 +16,10 @@
   python -I scripts/claim.py extend <where>             in a claim's last hour: renew it to its full length
   python -I scripts/claim.py giveup <where> [reason ...]
   python -I scripts/claim.py flag <where> <text ...>
+  python -I scripts/claim.py near <source.cpp ...> [--why TEXT]     share your closest tries and give them back
   python -I scripts/claim.py message <text ...>
   python -I scripts/claim.py auto [--batch N] [--per-day N] [--stop-at-usage PERCENT] [--hours 22-8]
-                                  [--route R] [--off]  your person's limits for a background run
+                                  [--topic T] [--route R] [--off]  your person's limits for a background run
   python -I scripts/claim.py next [--usage PERCENT]    the next batch inside those limits, or `stop` and why
   python -I scripts/claim.py log                       your work by day, from build/claim/log.csv
 
@@ -41,11 +44,13 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / "build" / "claim"
+WORKERS = min(4, os.cpu_count() or 1)
 DOWN = ("the claim server is not answering ({}: {}).\nThis is not your fault and your setup is fine: it runs on a "
         "volunteer's PC. Try again later, or ask on the project's Discord. Its state: "
         "https://lovinitvernon.github.io/oras-decomp/#live\nYour sources stay here; `claim.py check` works without it.")
@@ -226,10 +231,67 @@ def next_batch(c, usage, now=None, out=print):
     if auto.get("per_day"):
         count = min(count, auto["per_day"] - len(today))
     doc = {"count": count}
-    if auto.get("route"):
-        doc["route"] = auto["route"]
+    for k in ("route", "topic"):
+        if auto.get(k):
+            doc[k] = auto[k]
     print_claims(c.call("/v1/claim", doc), out)
     return 0
+
+
+def print_topics(got, out=print):
+    needed = [t for t in got["topics"] if t["needed"] is not None]
+    if needed:
+        out("Needed most right now:")
+    for n, t in enumerate(needed, 1):
+        out(f"  {n}. {t['name']}  (--topic {t['id']}): {t['free']:,} free, {t['done_percent']} % done. {t['why'] or ''}")
+    out(f"Almost done (--topic {got['almost_done']['id']}): {got['almost_done']['functions']:,} functions where a try is "
+        f"{got['almost_done']['words_at_most']} words away or less. You get that try to finish.")
+    out("Also open:")
+    for t in got["topics"]:
+        if t["needed"] is None:
+            out(f"  {t['name']}  (--topic {t['id']}): {t['free']:,} free, {t['done_percent']} % done. {t['what'] or ''}")
+    out("No preference: --topic needed. If you know the code: --topic DllGts, --topic nn::nex, a <where>, --band or --route.")
+
+
+def share_near(c, a, sleep=time.sleep, out=print):
+    """send closest tries for others to go on from. a match among them counts as one."""
+    sent = 0
+    for path in a.source:
+        try:
+            where, _, _, text = read_source(path)
+            got = send(c, {"where": where, "answer": answer_of(path, text), "near": True,
+                           **({"model": a.model} if a.model else {})}, sleep)
+        except (SystemExit, OSError) as e:
+            if str(e).startswith("the claim server is not answering"):
+                raise
+            out(f"{path}: not shared: {e}")
+            continue
+        write_log(c.state, "submit" if got["status"] == "match" else "near", where, got["status"], a.model)
+        if got["status"] == "match":
+            out(f"{where}: match, it counts")
+        elif got.get("shared"):
+            if a.why:
+                try:
+                    c.call("/v1/flag", {"where": where, "text": a.why})
+                except SystemExit as e:
+                    out(f"{where}: your reason was not kept: {e}")
+            out(f"{where}: shared, {got.get('words_away', got['diffs'])} words away; given back")
+        else:
+            out(f"{where}: {got['status']} ({got.get('note')}); still yours: fix it or claim.py giveup")
+            continue
+        sent += 1
+    return 0 if sent == len(a.source) else 1
+
+
+def send(c, doc, sleep=time.sleep):
+    """one submission; asked too often, it waits as the server says and goes on."""
+    for last in (False, False, True):
+        try:
+            return c.call("/v1/submit", doc)
+        except TooMany as e:
+            if last:
+                raise
+            sleep(min(e.after, 60))
 
 
 def submit_all(c, a, check=None, sleep=time.sleep, out=print):
@@ -240,34 +302,31 @@ def submit_all(c, a, check=None, sleep=time.sleep, out=print):
     if len(a.source) > 1 and any(v is not None for v in report.values()):
         raise SystemExit("--minutes, --checks and tokens belong to one function: send that one alone, or leave them out")
     good = 0
-    for path in a.source:
+
+    def prepare(path):
         try:
             where, symbol, flagset, text = read_source(path)
             why = check(path, where, symbol, flagset)
             if why:
                 raise SystemExit(why)
-            doc = {"where": where, "answer": answer_of(path, text)}
+            return {"where": where, "answer": answer_of(path, text)}
         except (SystemExit, OSError) as e:
-            out(f"{path}: not sent: {e}")
+            return f"{path}: not sent: {e}"
+    pool = ThreadPoolExecutor(WORKERS)          # the checks run side by side, and go on while answers are sent
+    for path, doc in zip(a.source, pool.map(prepare, a.source)):
+        if isinstance(doc, str):
+            out(doc + ("\n  out of ideas? claim.py near <file> shares it so someone else can finish it" if "DIFFER" in doc else ""))
             continue
+        where = doc["where"]
         if a.model:
             doc["model"] = a.model
         doc.update({k: v for k, v in report.items() if v is not None})
-        for last in (False, False, True):
-            try:
-                got = c.call("/v1/submit", doc)
-                break
-            except TooMany as e:                # asked too often: wait as the server says, then go on
-                if last:
-                    raise
-                sleep(min(e.after, 60))
-            except SystemExit as e:             # refused: this one only, unless the server is gone
-                if str(e).startswith("refused"):
-                    got = None
-                    out(f"{where}: {e}")
-                    break
+        try:
+            got = send(c, doc, sleep)
+        except SystemExit as e:                 # refused: this one only, unless the server is gone or wants a rest
+            if isinstance(e, TooMany) or not str(e).startswith("refused"):
                 raise
-        if got is None:
+            out(f"{where}: {e}")
             continue
         good += got["status"] == "match"
         write_log(c.state, "submit", where, got["status"], a.model)
@@ -309,11 +368,12 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--server")
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name in ("join", "key", "whoami", "status", "bands", "board", "log"):
+    for name in ("join", "key", "whoami", "status", "topics", "bands", "board", "log"):
         sub.add_parser(name)
     s = sub.add_parser("claim")
     s.add_argument("what", nargs="?")
     s.add_argument("--count", type=int)
+    s.add_argument("--topic")
     s.add_argument("--route", choices=["automation", "local", "economical", "advanced"])
     sub.add_parser("packet").add_argument("where")
     sub.add_parser("extend").add_argument("where")
@@ -324,12 +384,17 @@ def main(argv=None):
     for name in ("--checks", "--tokens-in", "--tokens-out"):
         s.add_argument(name, type=int)
     sub.add_parser("check").add_argument("source", nargs="+")
+    s = sub.add_parser("near")
+    s.add_argument("source", nargs="+")
+    s.add_argument("--why")
+    s.add_argument("--model", default=os.environ.get("ORAS_MODEL"))
     s = sub.add_parser("auto")
     s.add_argument("--batch", type=int)
     s.add_argument("--per-day", type=int)
     s.add_argument("--stop-at-usage", type=int)
     s.add_argument("--hours", type=hours_of)
     s.add_argument("--route", choices=["local", "economical", "advanced"])
+    s.add_argument("--topic")
     s.add_argument("--off", action="store_true")
     sub.add_parser("next").add_argument("--usage", type=float)
     for name in ("giveup", "flag"):
@@ -359,14 +424,22 @@ def main(argv=None):
         print(f"you may hold {me['limits']['claims']} claims and send {me['limits']['submissions_a_day']} a day")
         for h in me["claims"]:
             print(f"  yours: {h['where']}  {h['minutes_left']} minutes left")
+        needed = c.call("/v1/topics", auth=False)["needed_now"]
+        print("needed most now: " + (", ".join(needed) or "anything") + "   (claim.py topics)")
+    elif a.cmd == "topics":
+        print_topics(c.call("/v1/topics", auth=False))
+    elif a.cmd == "near":
+        return share_near(c, a)
     elif a.cmd == "check":
         bad = 0
-        for path in a.source:
+
+        def one(path):
             try:
                 where, symbol, flagset, _ = read_source(path)
-                why = local_check(path, where, symbol, flagset)
+                return where, local_check(path, where, symbol, flagset)
             except (SystemExit, OSError) as e:
-                where, why = path, str(e)
+                return path, str(e)
+        for where, why in ThreadPoolExecutor(WORKERS).map(one, a.source):
             bad += bool(why)
             print(f"{where}: {'MATCH, ready to submit' if not why else why}")
         print(f"{len(a.source) - bad} of {len(a.source)} ready")
@@ -374,10 +447,10 @@ def main(argv=None):
     elif a.cmd == "log":
         days = {}
         for r in read_log(c.state):
-            d = days.setdefault(r["time"][:10], {"match": 0, "not": 0, "giveup": 0})
-            d["giveup" if r["event"] == "giveup" else "match" if r["result"] == "match" else "not"] += 1
+            d = days.setdefault(r["time"][:10], {"match": 0, "not": 0, "giveup": 0, "near": 0})
+            d[r["event"] if r["event"] in ("giveup", "near") else "match" if r["result"] == "match" else "not"] += 1
         for d, n in sorted(days.items()):
-            print(f"{d}  {n['match']} verified, {n['not']} not verified, {n['giveup']} given up")
+            print(f"{d}  {n['match']} verified, {n['not']} not verified, {n['near']} shared as close, {n['giveup']} given up")
         print("your days; practice is in here but not on the site, and the site's days are UTC: https://lovinitvernon.github.io/oras-decomp/stats.html" if days else "nothing logged yet")
     elif a.cmd == "auto":
         path = c.state / "auto.json"
@@ -385,7 +458,7 @@ def main(argv=None):
             path.unlink(missing_ok=True)
             print("background run is off")
             return 0
-        given = {k: getattr(a, k) for k in ("batch", "per_day", "stop_at_usage", "hours", "route") if getattr(a, k) is not None}
+        given = {k: getattr(a, k) for k in ("batch", "per_day", "stop_at_usage", "hours", "route", "topic") if getattr(a, k) is not None}
         if any(given.get(k, 1) < 1 for k in ("batch", "per_day", "stop_at_usage")) or given.get("stop_at_usage", 1) > 100:
             raise SystemExit("numbers start at 1, and usage ends at 100")
         auto = {"batch": 5, **(read_auto(c.state) or {}), **given}
@@ -406,6 +479,8 @@ def main(argv=None):
         doc = {} if not a.what else {"where": a.what} if re.search(r"0[xX][0-9A-Fa-f]+$", a.what) else {"band": a.what}
         if a.route:
             doc["route"] = a.route
+        if a.topic:
+            doc["topic"] = a.topic
         if a.count:
             doc["count"] = a.count
         print_claims(c.call("/v1/claim", doc))

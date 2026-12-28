@@ -224,6 +224,25 @@ like instructions before it is sent; one that fails is withheld and flagged to t
 maintainers. Of the 34,181 open functions, 57% get `calls`, 25% a class, and 17% a matching
 source as a lead (`same_slot` or `same_code`); none is withheld.
 
+## Keep it running
+
+Helpers cannot work while the server is off, so it is changed seldom:
+
+- `config/topics.json` (the parts of the game, what is needed most) and the match list are read from
+  master every hour. Changing them needs no restart.
+- A change to `server/*.py` or `scripts/runner.py` in the server's own folder makes it stop within
+  10 minutes, until a new safety check. Collect such changes, test them in another folder, then do
+  one update: stop, update, safety check, start (about 5 minutes).
+- The tray icon warns two days before the safety check runs out, when the server stops, and when it
+  runs but does not answer. One click on the note runs the check and starts it again.
+
+## Near misses
+
+`claim.py near` (`submit` with `near`) shares a source that compiles but differs. The verify host
+measures it and keeps it in the attempts store, where the maintainers' tools see it as well. A
+packet shows the closest source so far, whoever wrote it, without comments and without a name.
+`almost-done` hands out the functions with a try at most 8 words away.
+
 ## Integration
 
 `python -m server integrate` moves every verified submission that waits into `src/` and the

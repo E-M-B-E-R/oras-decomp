@@ -38,6 +38,7 @@ class Work:
         self.broken = frozenset()       # an ARM function whose size is no whole number of instructions
         self.elsewhere = frozenset()    # open here, matched on the project's master since (refresh)
         self.open, self.practice, self.matched_bytes, self.total_bytes = {}, {}, 0, 0
+        self.facts = {}             # where: (module, class, bytes) of the same ones, for server/topics.py
         self.sizes = {}             # every function written by someone, matched or not: {where: bytes}
         with open(config_dir / "functions.csv", encoding="utf-8", newline="") as f:
             for r in csv.DictReader(f):
@@ -48,6 +49,7 @@ class Work:
                        "library": r["library"], "name": r["name"], "class": r["class"]}
                 self.total_bytes += size
                 self.sizes[where] = size
+                self.facts[where] = (r["module"], r["class"], size)
                 source = matched.get(where)
                 if source is None:
                     self.open[where] = row
