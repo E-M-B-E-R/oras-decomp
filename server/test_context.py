@@ -72,6 +72,13 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(got["name_bounds"]["after"], "_ZN1a3KidA")
         self.assertEqual([n["where"] for n in got["neighbours"]], ["0x00100000", "0x00100040", "0x00100060"])
 
+    def test_a_practice_packet_does_not_show_its_own_source(self):
+        c = self.context()
+        key, other = (("code.bin", a) for a in (0x100060, 0x100080))
+        self.assertIn("text", c.source(other, True, key))
+        c.matched[key] = (c.matched[key][0], c.matched[other][1])          # both in one file
+        self.assertNotIn("text", c.source(other, True, key))
+
     def test_calls_and_same_code_are_names_and_sources_only(self):
         got = self.context().of("0x00100020")
         self.assertEqual(got["calls"], [{"where": "0x00100040", "name": "helper", "declared": "void helper(int);", "in": "include/a/Kid.h"}])

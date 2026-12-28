@@ -246,7 +246,7 @@ async function load() {
   }
   try {
     const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 10000);
+    const timer = setTimeout(() => ctl.abort(), 25000);
     const r = await fetch(`${SERVER}/v1/stats`, { signal: ctl.signal, mode: "cors", cache: "no-cache" });
     clearTimeout(timer);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);

@@ -34,11 +34,15 @@ Both need the setup below.
    orig/as-v1.4/romfs/*.cro        the 145 modules, and static.crs
    ```
 
+   This is the hardest step. You need the game, your own 3DS, and to know already how to dump and
+   decrypt it; the project cannot explain that or send files.
+
    These are the update's program files (`code.bin` and `exheader.bin` from the update,
    `romfs/` from the game with the update applied).
 
-2. **The compiler.** Unpack `armcc.zip` of the `compilers` release of
-   [decompme/compilers](https://github.com/decompme/compilers) into `toolchain/armcc/`, so that
+2. **The compiler.** Download `armcc.zip` from the `compilers` release of
+   [decompme/compilers](https://github.com/decompme/compilers) yourself (an AI agent does not
+   download it for you, but may unpack it) into `toolchain/armcc/`, so that
    `toolchain/armcc/4.1/b1049/bin/armcc.exe` exists. `MATCH_CC` or `--cc` names another build.
 
    The build and flags in `project.toml` come from Solstice (Ultra Sun). A `tools/match.py
@@ -57,10 +61,11 @@ Nothing under `orig/`, `toolchain/` or `build/` is ever committed.
 ```sh
 python -I scripts/doctor.py                                  # until it says READY
 python -I scripts/claim.py --server <the server> join        # once: a person approves on GitHub
-python -I scripts/claim.py claim                             # the server picks one for you
+python -I scripts/claim.py claim --count 5                   # a batch: the server picks for you
 python -I scripts/claim.py packet <where>                    # class, header, leads, earlier tries
 python -I tools/match.py check <file.cpp> <where> --sym <symbol>
-python -I scripts/claim.py submit <file.cpp> --model <model> # sends only a local MATCH
+python -I scripts/claim.py check <file.cpp> ...              # the server's checks, nothing is sent
+python -I scripts/claim.py submit <file.cpp> ... --model <model>   # sends every local MATCH
 python -I scripts/claim.py giveup <where> <why>              # free: release what you will not finish
 ```
 
@@ -78,7 +83,7 @@ copy of the game.
   for others). Say what you are with `claim --route <route>`, or let the server choose. While the
   project's own local model is off, `--route economical` also hands out `local` work.
 - **The server is the judge.** It compiles your answer again in an isolated sandbox; only an
-  honest, byte-exact MATCH counts. A claim lasts two hours.
+  honest, byte-exact MATCH counts. A claim lasts 2, 6 or 24 hours by route, and `extend` renews it in its last hour.
 
 The whole protocol, the answer format and the MCP tools for agents: [server/JOIN.md](server/JOIN.md).
 

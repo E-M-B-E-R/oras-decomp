@@ -116,8 +116,10 @@ class Context:
             out["declared"], out["in"] = self.declared[key]
         return out
 
-    def source(self, key, full):
+    def source(self, key, full, asked=None):
         symbol, path = self.matched[key]
+        if asked in self.matched and self.matched[asked][1] == path:
+            full = False                # a practice function's own source stands in this file
         out = {"where": spell(*key), "class": self.rows[key]["class"], "symbol": symbol, "path": path}
         f = self.root / path
         if full and f.is_file():
@@ -214,10 +216,10 @@ class Context:
                 same = self.best([k for k in self.by_slot.get(r["slot"], []) if self.rows[k]["class"] in fam and k != key],
                                  cls, key[0])
                 if same:
-                    out["same_slot"] = [self.source(k, n < 2) for n, k in enumerate(same[:6])]
+                    out["same_slot"] = [self.source(k, n < 2, key) for n, k in enumerate(same[:6])]
             mine = self.best([k for k in self.by_class.get(cls, []) if k != key], cls, key[0])
             if mine:
-                out["same_class"] = [self.source(k, n < 1 and "same_slot" not in out) for n, k in enumerate(mine[:8])]
+                out["same_class"] = [self.source(k, n < 1 and "same_slot" not in out, key) for n, k in enumerate(mine[:8])]
         if key in self.declared:
             out["declared"] = {"line": self.declared[key][0], "in": self.declared[key][1]}
         starts = self.order[key[0]]
@@ -236,7 +238,7 @@ class Context:
             shown = self.best(twins, cls, key[0])[:3]
             out["same_code"] = {"note": "the code of these matched functions is the same as this one's once "
                                         "addresses are masked: the same source shape, perhaps other callees and types",
-                                "matched": [self.source(k, n < 1) for n, k in enumerate(shown)]}
+                                "matched": [self.source(k, n < 1, key) for n, k in enumerate(shown)]}
         for cut in ("same_class", "fields", "neighbours", "same_slot", "header"):
             if len(json.dumps(out)) <= PACKET_CHARS:
                 break

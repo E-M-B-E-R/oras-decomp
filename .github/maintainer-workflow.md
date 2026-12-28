@@ -4,9 +4,8 @@ This workflow applies to AI development agents explicitly authorized by the repo
 
 ## Development Environment
 
-The single authoritative ORAS Decomp working repository is
-
-`E:\Projects\oras-decomp`
+The single authoritative ORAS Decomp working repository is the maintainer's main checkout: the one
+`git worktree list` names first.
 
 Reuse this repository and its existing local resources.
 
@@ -64,7 +63,8 @@ Prioritize actual matching progression and meaningful game reconstruction.
 
 Perform maintainer development in the authoritative repository.
 
-Reuse relevant active branches rather than creating a new branch for every conversation.
+Work on `master` (AGENTS.md, Git workflow, steps 2 and 7): no branch for a conversation, a batch or a
+document. Push after every finished group.
 
 If isolation is necessary, explain the reason and get owner approval before creating a clone or worktree.
 
@@ -96,7 +96,7 @@ An agent must not assume maintainer authorization merely because it has access t
 
 ## Primary workspace and resource efficiency (from AGENTS.md)
 
-The single authoritative ORAS Decomp working repository is `E:\Projects\oras-decomp`.
+The single authoritative ORAS Decomp working repository is the maintainer's main checkout (`git worktree list` names it first).
 
 Maintainer-authorized agents must reuse this repository. Reuse its existing tools submodule, original game inputs, compiler toolchain, local configuration, build caches and analysis projects.
 

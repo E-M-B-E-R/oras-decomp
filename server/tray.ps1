@@ -40,7 +40,11 @@ $env:PYTHONUNBUFFERED = "1"          # the logs fill as it runs
 $env:PYTHONIOENCODING = "utf-8"
 
 $py = (Get-Command python -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
-if (-not $py) { $py = "E:\DevTools\Python\python.exe" }
+if (-not $py) { $py = $env:ORAS_PYTHON }     # python that is not on PATH: its full path in ORAS_PYTHON
+if (-not $py) {
+    [void][Windows.Forms.MessageBox]::Show("Python was not found. Install it with 'Add to PATH', or set ORAS_PYTHON to its python.exe.", "ORAS claim server", "OK", "Warning")
+    exit
+}
 
 $serverDir = Join-Path $root "build\server"
 $botDir = Join-Path $root "build\discord"

@@ -2,6 +2,11 @@
 
 Adapted from [Solstice](https://github.com/ShiromiyaG/Solstice)'s `AGENTS.md` (CC0).
 
+**New here, working through the claim server?** Follow
+[agents.md](https://lovinitvernon.github.io/oras-decomp/agents.md) and [server/JOIN.md](server/JOIN.md).
+Your claims go through `scripts/claim.py`; `docs/claims/` and the Git steps below are for the
+maintainer's own agents. The rules for writing sources are for everyone.
+
 ## The goal of this project
 
 ORAS is run as an open community decompilation, the way fnvdecomp.com ran Fallout: New Vegas:
@@ -142,7 +147,7 @@ Maintain one authoritative project history on `master` rather than indefinitely 
 
 1. **Inspect before starting.** Check the current branch, working tree, remote baseline, existing worktrees and active claims in [docs/status.md](docs/status.md). Use `git branch -a` and `git worktree list` to confirm the local layout. Fetch remote references when needed. Do not repeat a complete repository audit for every small task.
 
-2. **Work on `master`.** The maintainer's agents commit finished, checked work straight to `master` and push it: no pull request, no branch. Open a branch only when it is needed: work that is not finished (step 6), several agents working at once, or claimed work that could clash with another's. Delete it, here and on GitHub, once it is merged. A new conversation does not require a new branch, clone or worktree. (Contributors without write access send pull requests: `CONTRIBUTING.md`.)
+2. **Work on `master`.** The maintainer's agents commit finished, checked work straight to `master` and push it: no pull request, no branch. This is shared work: several agents push to the same `master`, so fetch and merge before each group. An agent with its own worktree may need a local branch for git's sake: push it to `master` (`git push origin HEAD:master`), never to a branch on GitHub. A branch on GitHub is only for unfinished work others must see (step 6); delete it, here and on GitHub, once it is merged. A new conversation, batch or document does not get a new branch, clone or worktree. (Contributors without write access send pull requests: `CONTRIBUTING.md`.)
 
 3. **Document ownership and purpose.** Record active claims and target scope in [docs/claims/](docs/claims/). Keep claims concise and remove them when integrated or dropped.
 
@@ -152,7 +157,7 @@ Maintain one authoritative project history on `master` rather than indefinitely 
 
 6. **Keep unfinished work separate.** Preserve nonmatching implementations and compiler experiments in a suitable WIP branch or private local research location. Do not include them in authoritative matching progression.
 
-7. **Integrate regularly.** Push completed work to `master` as soon as it passes its checks (step 4, and step 5 for matches), so CI publishes updated progression automatically. Pull first, and merge rather than rebase commits that are already pushed. Do not leave finished work on a branch.
+7. **Push after every group.** Push completed work to `master` as soon as it passes its checks (step 4, and step 5 for matches), at the latest when a group is done and always before you stop, so CI publishes the progress and everyone builds on it. Do not start the next group while a checked one is only on your PC. Tools, scripts and findings that would help others count too: put them in the project, not in a private folder, without paths of your own PC. Pull first, and merge rather than rebase commits that are already pushed. Do not leave finished work on a branch.
 
 8. **Report concise results.** Report newly matched functions, newly matched bytes, meaningful research discoveries, remaining blockers and the exact continuation point. Do not repeat information already recorded in project documentation.
 
