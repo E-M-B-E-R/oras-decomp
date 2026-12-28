@@ -107,7 +107,7 @@ u32 f_DllBattle_0006C034(Unk_Flow* flow);
 u32 f_DllBattle_0006C9AC(Unk_Flow* flow, Unk_BattlePokemon* pokemon, u32 a);
 u32 f_DllBattle_0006CF04(Unk_Flow* flow, Unk_BattlePokemon* pokemon, u32 amount, Unk_ShortText* text);
 void f_DllBattle_0006D528(Unk_Flow* flow, Unk_BattlePokemon* pokemon, u32 before, u32 after);
-void f_DllBattle_0006D63C(Unk_BattlePokemon* pokemon);
+Unk_EventFactor* f_DllBattle_0006D63C(Unk_BattlePokemon* pokemon);
 void f_DllBattle_0006D6F0(Unk_BattlePokemon* pokemon);
 void f_DllBattle_0006D748(Unk_Flow* flow, Unk_BattlePokemon* pokemon, u32 amount, u32 a);
 void f_DllBattle_0006D9E0(u32 label, s32 value, s32 lowest, s32 highest);
@@ -156,7 +156,7 @@ u32 f_DllBattle_00078024(Unk_Rule* rule, Unk_Field* field, Unk_BattlePokemon* po
 u8 f_DllBattle_0007969C(void* rule, Unk_Field* field, u8 pokemon);
 void f_DllBattle_0007A234(Unk_BattlePokemon* pokemon, void* data, u32 a, u32 b);
 u8 f_DllBattle_0007A85C(Unk_BattlePokemon* pokemon);
-void f_DllBattle_0007B158(Unk_BattlePokemon* pokemon, u32 slot, u32 amount);
+void f_DllBattle_0007B158(Unk_BattlePokemon* pokemon, u8 slot, u8 amount);
 u32 f_DllBattle_000AD9B0(u32 item);
 u32 f_DllBattle_000ADA30(u32 item);
 void f_DllBattle_000AED50(u32 factor);
