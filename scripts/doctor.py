@@ -14,6 +14,7 @@ import argparse
 import csv
 import hashlib
 import os
+import site
 import subprocess
 import sys
 from pathlib import Path
@@ -125,7 +126,13 @@ def main(argv=None, root=ROOT, out=print):
         import capstone  # noqa: F401
         report(True, "capstone")
     except ImportError:
-        report(False, "capstone is not installed", "pip install capstone")
+        mine = Path(site.getusersitepackages()) / "capstone"
+        if mine.exists():           # python -I does not look there
+            report(False, "capstone is installed for your user only, and python -I does not see it",
+                   "python -m venv .venv, then .venv\\Scripts\\python -m pip install capstone, and use .venv\\Scripts\\python "
+                   "for every command here")
+        else:
+            report(False, "capstone is not installed", "python -m pip install capstone")
     if not (root / "tools" / "match.py").exists():
         report(False, "tools/ is empty", "git submodule update --init")
         out("\nNOT READY")
@@ -179,4 +186,6 @@ def main(argv=None, root=ROOT, out=print):
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):         # a pipe on Windows may not know the é in a file's name
+        stream.reconfigure(errors="replace")
     sys.exit(main())

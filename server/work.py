@@ -38,6 +38,7 @@ class Work:
         self.broken = frozenset()       # an ARM function whose size is no whole number of instructions
         self.elsewhere = frozenset()    # open here, matched on the project's master since (refresh)
         self.open, self.practice, self.matched_bytes, self.total_bytes = {}, {}, 0, 0
+        self.facts = {}             # where: (module, class, bytes) of the same ones, for server/topics.py
         self.sizes = {}             # every function written by someone, matched or not: {where: bytes}
         with open(config_dir / "functions.csv", encoding="utf-8", newline="") as f:
             for r in csv.DictReader(f):
@@ -48,6 +49,7 @@ class Work:
                        "library": r["library"], "name": r["name"], "class": r["class"]}
                 self.total_bytes += size
                 self.sizes[where] = size
+                self.facts[where] = (r["module"], r["class"], size)
                 source = matched.get(where)
                 if source is None:
                     self.open[where] = row
@@ -56,6 +58,7 @@ class Work:
                 if "/generated/" not in source and PRACTICE_SIZES[0] <= size <= PRACTICE_SIZES[1]:
                     self.practice[where] = dict(row, band=PRACTICE, source=source)
 
+        self.public = frozenset()
         self.broken = frozenset(w for w, r in self.open.items() if r["mode"] == "arm" and r["size"] % 4)
 
     @staticmethod
@@ -70,7 +73,8 @@ class Work:
         rows = csv.DictReader(text.splitlines())
         if not {"where", "source"} <= set(rows.fieldnames or ()):
             raise ValueError("not a matched.csv")
-        self.elsewhere = frozenset(w for w in (self._norm(r["where"]) for r in rows if r["where"]) if w in self.open)
+        self.public = frozenset(self._norm(r["where"]) for r in rows if r["where"])     # all that master has
+        self.elsewhere = frozenset(w for w in self.public if w in self.open)
         return len(self.elsewhere)
 
     def get(self, where):

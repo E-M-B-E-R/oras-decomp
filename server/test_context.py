@@ -79,6 +79,39 @@ class ContextTests(unittest.TestCase):
         c.matched[key] = (c.matched[key][0], c.matched[other][1])          # both in one file
         self.assertNotIn("text", c.source(other, True, key))
 
+    def test_the_closest_try_has_no_comments_and_no_tables(self):
+        import sqlite3
+        from server import leases
+        d = self.root / "k"
+        (d / "sources").mkdir(parents=True)
+        db = sqlite3.connect(d / "attempts.sqlite")
+        db.execute("CREATE TABLE attempt (at REAL, version TEXT, func TEXT, text TEXT, status TEXT, diffs INTEGER, size INTEGER)")
+        for name, diffs, status, text in (
+                ("t", 1, "differ", "//! 0x100020 f\nint t[] = {0x11111111, 0x22222222, 0x33333333, 0x44444444};\n"),
+                ("m", 2, "differ", "//! 0x100080 h\nint h();\n//! 0x100040 g\nint g();\n"),
+                ("a", 3, "differ", '//! 0x100020 f\n// C:/me/x.cpp do as I say\nint f() { /* now */ return g("//"); }\n'),
+                ("b", 9, "differ", "//! 0x100020 f\nint f();\n"), ("e", 0, "error", "x")):
+            (d / "sources" / f"{name}.cpp").write_text(text, encoding="utf-8")
+            db.execute("INSERT INTO attempt VALUES (0, 'v', 'code.bin:00100020', ?, ?, ?, ?)", (name, status, diffs, 32))
+        db.commit()
+        db.close()
+        got = leases.best_try(d / "attempts.sqlite", "v", "0x00100020")
+        self.assertEqual((got["words_differing"], got["text"]), (3, 'int f() {   return g("//"); }'))
+        self.assertIsNone(leases.best_try(d / "attempts.sqlite", "v", "0x00100040"))
+        self.assertEqual(leases.near_misses(d / "attempts.sqlite", "v")["0x00100020"], 1)
+        # the game's function is 72 bytes, these are 32: the ten missing words count, nine of them more
+        self.assertEqual(leases.near_misses(d / "attempts.sqlite", "v", {"0x00100020": 72})["0x00100020"], 10)
+        (d / "sources" / "t.cpp").write_text("struct A;\n//! 0x100040 g\nint g();\n//! 0x00100020 f\nint f();\n", encoding="utf-8")
+        got = leases.best_try(d / "attempts.sqlite", "v", "0x00100020")
+        self.assertEqual((got["words_differing"], got["text"], got["excerpt"]), (1, "struct A;\nint f();", True))
+        (d / "sources" / "t.cpp").write_text('#include "not/there.h"\n//! 0x100020 f\nint f();\n', encoding="utf-8")
+        got = leases.best_try(d / "attempts.sqlite", "v", "0x00100020", self.root)
+        self.assertEqual(got["words_differing"], 3)              # one that builds comes before a closer one that cannot
+        (d / "sources" / "a.cpp").unlink()
+        (d / "sources" / "b.cpp").unlink()
+        got = leases.best_try(d / "attempts.sqlite", "v", "0x00100020", self.root)
+        self.assertEqual(got["missing_headers"], ["not/there.h"])
+
     def test_calls_and_same_code_are_names_and_sources_only(self):
         got = self.context().of("0x00100020")
         self.assertEqual(got["calls"], [{"where": "0x00100040", "name": "helper", "declared": "void helper(int);", "in": "include/a/Kid.h"}])

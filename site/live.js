@@ -43,6 +43,10 @@ function setStatus(kind, label, text) {
   statusEl?.replaceChildren(el("span", { class: `pill pill-${kind}` }, label), " ", text);
 }
 
+// where a verified match is on its way into the project
+const STATES = { waiting: "verified", integrated: "checked twice, being merged", held: "verified, a person looks at it",
+  project: "in the project" };
+
 function service(s) {
   const facts = document.querySelector("#service-facts");
   if (!facts) return;
@@ -53,43 +57,71 @@ function service(s) {
       "The claim server answers but is not verifying submissions now.");
   const items = [
     ["Open functions", fmt(s.ledger?.open_functions)],
-    ["Claimed now", fmt(s.claims_now)],
+    ["Held now by helpers", fmt(s.claims_now)],
+    ["Held now by the maintainer's agents", fmt(s.claims_by_project)],
     ["Contributors", fmt(s.contributors)],
     ["Submissions, last hour", fmt(svc.submissions_last_hour)],
     ["Last verified match", ago(svc.last_verified_match)],
-    ["Verified here, waiting / integrated / held",
-      `${fmt(s.integration?.waiting)} / ${fmt(s.integration?.integrated)} / ${fmt(s.integration?.held)}`],
+    ["Verified, not in the totals yet", `${fmt(s.fresh?.functions)} (${fmt(s.fresh?.bytes)} B)`],
+    ["Almost done", fmt(s.topics?.almost_done?.functions)],
   ];
   facts.replaceChildren(...items.map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v))));
   facts.hidden = false;
 }
 
-function daily(list) {
+// who matched what: credits.json, counted from the project's history when the site was built,
+// plus what the claim server verified since (s.fresh). without it, the server's own numbers only
+let credits = null;
+const modelName = m => { const n = String(m || "").trim().toLowerCase().replace(/[\s._]+/g, "-"); return ["", "unknown", "not-recorded"].includes(n) ? "not recorded" : n; };
+function together(key, field, s, name = x => x) {
+  const got = new Map();
+  for (const r of [...(credits?.[key] || []), ...(s.fresh?.[key] || [])]) {
+    const k = name(r[field]), v = got.get(k) || { functions: 0, bytes: 0 };
+    v.functions += r.functions; v.bytes += r.bytes;
+    got.set(k, v);
+  }
+  return [...got].map(([k, v]) => ({ [field]: k, ...v }));
+}
+function people(s) {
+  const tier = Object.fromEntries((s.leaderboard || []).map(u => [u.login, u.tier]));
+  const board = credits ? together("by_login", "login", s) :
+    (s.leaderboard || []).map(u => ({ login: u.login, functions: u.matches, bytes: u.bytes }));
+  board.sort((a, b) => b.bytes - a.bytes);
+  rows("#board", board, (u, i) => [i + 1, u.login, `${fmt(u.bytes)} B`, fmt(u.functions), tier[u.login] ?? "–"], "No matches yet.");
+  const sent = Object.fromEntries((s.by_model || []).map(m => [modelName(m.model), m]));
+  const models = credits ? together("by_model", "model", s, modelName) :
+    (s.by_model || []).map(m => ({ model: m.model, functions: m.matches, bytes: m.bytes }));
+  models.sort((a, b) => b.bytes - a.bytes);
+  rows("#models", models, m => [m.model, `${fmt(m.bytes)} B`, fmt(m.functions), m.functions ? `${fmt(m.bytes / m.functions)} B` : "–",
+    fmt(sent[modelName(m.model)]?.submissions), pct(sent[modelName(m.model)]?.rate)], "No matches yet.");
+  daily(credits ? together("by_day", "day", s).sort((a, b) => a.day < b.day ? -1 : 1) :
+    (s.by_day || []).map(d => ({ day: d.day, functions: d.matches, bytes: d.bytes })).reverse());
+  rows("#batches", credits?.batches || [], b => [el("time", { datetime: new Date(b.time * 1000).toISOString(), title: day(b.time) }, ago(b.time)),
+    b.login, b.model, fmt(b.functions), `${fmt(b.bytes)} B`], "Not counted yet.");
+}
+
+function daily(data) {
   const box = document.querySelector("#daily");
   if (!box) return;
-  const data = [...list].reverse();          // the server sends newest first
-  if (!data.length) { box.replaceChildren(el("p", { class: "empty" }, "No submissions yet.")); return; }
+  data = data.filter(d => d.functions).slice(-60);
+  if (!data.length) { box.replaceChildren(el("p", { class: "empty" }, "No matches yet.")); return; }
   const W = 460, H = 200, L = 52, B = 168, T = 18;
-  const maxB = Math.max(1, ...data.map(d => d.bytes)), maxS = Math.max(1, ...data.map(d => d.submissions));
+  const maxB = Math.max(1, ...data.map(d => d.bytes));
   const bw = Math.min(28, (W - L - 8) / Math.max(data.length, 14));   // a few days stay narrow bars
-  const g = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Verified bytes and submissions per day" });
-  g.append(svg("title", {}, "Verified bytes and submissions per day"));
-  g.append(svg("desc", {}, data.map(d => `${d.day}: ${d.bytes} bytes, ${d.matches} matches, ${d.submissions} submissions`).join("; ")));
+  const g = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Matched bytes per day" });
+  g.append(svg("title", {}, "Matched bytes per day"));
+  g.append(svg("desc", {}, data.map(d => `${d.day}: ${d.bytes} bytes, ${d.functions} functions`).join("; ")));
   g.append(svg("path", { d: `M${L} ${T}V${B}H${W - 4}`, class: "axis", fill: "none" }));
   g.append(svg("text", { x: L - 6, y: B + 4, "text-anchor": "end" }, "0"));
   g.append(svg("text", { x: L - 6, y: T + 4, "text-anchor": "end" }, `${fmt(maxB)} B`));
   data.forEach((d, i) => {
     const h = (B - T) * d.bytes / maxB;
     const r = svg("rect", { x: L + i * bw + 1, y: B - h, width: Math.max(1, bw - 2), height: h, class: "bar" });
-    r.append(svg("title", {}, `${d.day}: ${fmt(d.bytes)} B in ${d.matches} matches, ${d.submissions} submissions`));
+    r.append(svg("title", {}, `${d.day}: ${fmt(d.bytes)} B in ${fmt(d.functions)} functions`));
     g.append(r);
   });
-  if (data.length > 1) {
-    g.append(svg("polyline", { class: "trend trend-or", points: data.map((d, i) =>
-      `${L + (i + .5) * bw},${B - (B - T) * d.submissions / maxS}`).join(" ") }));
-  }
   g.append(svg("text", { x: L, y: B + 18 }, data[0].day));
-  if (data.length > 1) g.append(svg("text", { x: W - 4, y: B + 18, "text-anchor": "end" }, data.at(-1).day));
+  if (data.length > 1) g.append(svg("text", { x: Math.max(L + 150, L + data.length * bw), y: B + 18, "text-anchor": "end" }, data.at(-1).day));
   box.replaceChildren(g);
 }
 
@@ -188,8 +220,9 @@ function efficiency(e) {
 document.querySelector("#efficiency-by")?.addEventListener("change", () => efficiency(efficiencyData));
 
 function offline(why) {
-  for (const t of ["#board", "#models", "#recent", "#blockers", "#requeued", "#efficiency"]) rows(t, [], () => [], why);
-  for (const b of ["#daily", "#routes"]) document.querySelector(b)?.replaceChildren(el("p", { class: "empty" }, why));
+  for (const t of ["#recent", "#topics", "#blockers", "#requeued", "#efficiency"]) rows(t, [], () => [], why);
+  people({});
+  for (const b of ["#routes"]) document.querySelector(b)?.replaceChildren(el("p", { class: "empty" }, why));
 }
 
 // the last numbers seen: this browser's own copy, or the one saved when the site was built
@@ -209,14 +242,13 @@ async function lastKnown() {
 
 function show(s) {
   service(s);
-  daily(s.by_day || []);
-  rows("#board", s.leaderboard || [], (u, i) => [i + 1, u.login, `${fmt(u.bytes)} B`, fmt(u.matches), u.tier],
-    "No verified matches yet.");
-  rows("#models", s.by_model || [], m => [m.model, `${fmt(m.bytes)} B`, fmt(m.matches), fmt(m.submissions), pct(m.rate),
-    m.mean_matched_size ? `${fmt(m.mean_matched_size)} B` : "–"], "No submissions yet.");
+  people(s);
   routes(s.open_by_route || []);
-  rows("#recent", s.recent || [], v => [v.place, `${fmt(v.size)} B`, v.login, v.model, day(v.time), v.state],
+  rows("#recent", s.recent || [], v => [v.place, `${fmt(v.size)} B`, v.login, v.model,
+    el("time", { datetime: new Date(v.time * 1000).toISOString(), title: day(v.time) }, ago(v.time)), STATES[v.state] || v.state],
     "Nothing verified yet.");
+  rows("#topics", s.topics?.topics || [], t => [t.needed ? `${t.name} (needed ${t.needed})` : t.name, fmt(t.open), fmt(t.free),
+    fmt(t.almost_done), t.done_percent === null ? "–" : `${t.done_percent} %`, el("code", {}, t.id)], "No topics yet.");
   rows("#blockers", s.blockers || [], b => [b.category || "–", b.kind, b.entity, `${fmt(b.open_bytes)} B`,
     `${fmt(b.open_functions)} of ${fmt(b.functions)}`], "None found.");
   const parked = document.querySelector("#blockers-parked");
@@ -239,7 +271,6 @@ async function fallback(kind, label, why) {
 }
 
 async function load() {
-  milestones();
   if (!SERVER) {
     await fallback("off", "not public", "The claim server has no public address right now.");
     return;
@@ -258,4 +289,14 @@ async function load() {
   }
 }
 
-load();
+async function begin() {
+  try {
+    const r = await fetch("credits.json", { cache: "no-cache" });
+    if (r.ok) credits = await r.json();
+  } catch (e) { /* the server's own numbers then */ }
+  await load();
+}
+begin();
+milestones();
+// new matches show up by themselves while the page is open
+if (SERVER) setInterval(() => { if (!document.hidden) load(); }, 60000);

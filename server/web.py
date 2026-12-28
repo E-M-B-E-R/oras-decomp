@@ -4,7 +4,7 @@
            GET  /v1/scoreboard, /v1/stats, /v1/blockers, /v1/terms, /v1/tools, /healthz
                                                                      (no key; the public numbers
                                                                       may be read from any site)
-           POST /v1/join, /v1/join/poll                              (no key: how to get one)
+           POST /v1/join, /v1/join/poll, /v1/join/guest                              (no key: how to get one)
     MCP    POST /mcp, JSON-RPC 2.0 (initialize, tools/list, tools/call), the same key
     HTML   /account: a person signs in with GitHub and sees their dashboard (server/account.py)
 
@@ -16,6 +16,7 @@ limits on every door (Limits): requests a minute per address, joins a minute per
 an address that sends unknown keys is shut out for a while; a slow client is dropped after
 READ_TIMEOUT seconds; at most MAX_CONNECTIONS are served at once, the rest get 503.
 """
+import ipaddress
 import json
 import sys
 import threading
@@ -35,20 +36,25 @@ WHERE = {"type": "string", "description": "a function: 0x003A2E2C (code.bin) or 
 TOOLS = {   # name: (what it does, properties, required)
     "whoami": ("Your tier, limits, counts and the claims you hold.", {}, []),
     "list_bands": ("The open functions by size band, how many are free, and which bands your tier may claim.", {}, []),
+    "list_topics": ("The parts of the game to choose from (battles, the map, menus ...), what is needed most first, with "
+                    "how much is free. Show it to your person before the first claim.", {}, []),
     "claim": ("Lease functions: 2 hours for practice, local and automation work, 6 for economical, 24 for "
               "advanced (each claimed item says its `minutes`). With no arguments the server picks the best open one for you "
               "(matched leads first: the same code, the same virtual slot, the class's matches); `route` "
               "(automation, local, economical, advanced: what kind of solver you are) and `band` (from list_bands) "
-              "narrow its choice, `count` takes several, `where` names one. Claim before you work and give up what "
+              "narrow its choice, `topic` (an id of list_topics, `needed`, `almost-done`, a module or a class prefix) picks "
+              "the part of the game, `count` takes several, `where` names one. Claim before you work and give up what "
               "you will not finish.",
               {"band": {"type": "string"}, "where": WHERE, "count": {"type": "integer", "minimum": 1},
+               "topic": {"type": "string"},
                "route": {"type": "string", "enum": ["automation", "local", "economical", "advanced"]}}, []),
     "packet": ("The game-free facts of a function you hold: size, names, the symbol, how to read its code from "
                "your own copy, how to check and how to answer.", {"where": WHERE}, ["where"]),
     "submit": ("Submit an answer for a function you hold. Submit only what your local checker reports as MATCH: "
                "the server verifies it against the maintainer's copy and is the only judge. `answer` is text with "
-               "one fenced cpp block per file, each starting `// file: <path>`. `model` names what wrote it.",
-               {"where": WHERE, "answer": {"type": "string"}, "model": {"type": "string"},
+               "one fenced cpp block per file, each starting `// file: <path>`. `model` names what wrote it. `near` true "
+               "shares a closest try that is not a match: no strike, your claim ends, the next one sees it.",
+               {"where": WHERE, "answer": {"type": "string"}, "model": {"type": "string"}, "near": {"type": "boolean"},
                 "tokens_in": {"type": "integer", "minimum": 0, "description": "tokens your model read for this function, if you know"},
                 "tokens_out": {"type": "integer", "minimum": 0, "description": "tokens it wrote, if you know"},
                 "seconds": {"type": "integer", "minimum": 0, "description": "your working time on it, if you know"},
@@ -85,8 +91,8 @@ def arguments(name, args):
         if k not in args:
             raise Refused(f"{name} needs {k!r}")
     for k, v in args.items():
-        want = int if props[k]["type"] == "integer" else str
-        if not isinstance(v, want) or isinstance(v, bool):
+        want = {"integer": int, "boolean": bool}.get(props[k]["type"], str)
+        if not isinstance(v, want) or (isinstance(v, bool) and want is not bool):
             raise Refused(f"{name}: {k!r} is a {props[k]['type']}")
     return args
 
@@ -99,15 +105,27 @@ class Bucket:
         self.tokens, self.at = float(burst), now
 
 
+def one_line(address):
+    """the address the limits count: of IPv6 the /64, since one connection owns all of that."""
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return address
+    if ip.version == 4 or ip.is_loopback:
+        return address
+    return str(ip.ipv4_mapped) if ip.ipv4_mapped else str(ipaddress.ip_network((ip, 64), strict=False))
+
+
 class Limits:
     """per-address limits. requests: every request; join: POST /v1/join; poll: POST /v1/join/poll
+    guest: POST /v1/join/guest (three at once, then one an hour)
     (claim.py asks every 6 s while a person approves on GitHub, so it has room for that); badkey:
     requests with a key nobody has (or a blocked one): `ban_after` of them shut the address out
     for `ban_seconds`. -> None when allowed, else seconds to wait."""
 
-    def __init__(self, requests=(120, 60), join=(6, 3), poll=(20, 5), badkey=(10, 10), ban_seconds=600,
+    def __init__(self, requests=(120, 60), join=(6, 3), poll=(20, 5), badkey=(10, 10), guest=(1 / 60, 3), ban_seconds=600,
                  clock=time.monotonic):
-        self.rules = {"requests": requests, "join": join, "poll": poll, "badkey": badkey}
+        self.rules = {"requests": requests, "join": join, "poll": poll, "badkey": badkey, "guest": guest}
         self.ban_seconds, self.clock = ban_seconds, clock
         self.buckets, self.banned = {}, {}
         self.lock = threading.Lock()
@@ -147,9 +165,8 @@ class Handler(BaseHTTPRequestHandler):
     def client(self):
         peer = self.client_address[0]
         if self.trust_proxy and peer in ("127.0.0.1", "::1"):
-            forwarded = (self.headers.get("X-Forwarded-For") or "").split(",")[-1].strip()
-            return forwarded or peer
-        return peer
+            peer = (self.headers.get("X-Forwarded-For") or "").split(",")[-1].strip() or peer
+        return one_line(peer)
 
     def _limited(self, kind):
         """True (and a 429 sent) when the address is over its limit for this kind."""
@@ -251,6 +268,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, self.core.scoreboard(), PUBLIC)
         elif path == "/v1/stats":
             self._send(200, self.core.stats(), PUBLIC)
+        elif path == "/v1/topics":
+            self._send(200, self.core.list_topics(), PUBLIC)
         elif path == "/v1/blockers":
             self._send(200, {"blockers": self.core.blockers()}, PUBLIC)
         elif path == "/v1/terms":
@@ -263,7 +282,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = self.path.split("?", 1)[0]
         if self._limited("requests") or (path == "/v1/join" and self._limited("join")) \
-                or (path == "/v1/join/poll" and self._limited("poll")):
+                or (path == "/v1/join/poll" and self._limited("poll")) \
+                or (path == "/v1/join/guest" and self._limited("guest")):
             return
         if path.startswith("/account/"):
             return self._account("POST")
@@ -276,11 +296,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(404, {"error": "not here: GET /v1/tools lists what is"})
         name = path[4:]
         try:
-            if name in ("join", "join/poll"):
+            if name in ("join", "join/poll", "join/guest"):
                 if not isinstance(doc, dict):
                     raise Refused("the arguments are a JSON object")
-                fn = self.join.start if name == "join" else self.join.poll
-                keys = ("accept_terms", "owns_copy") if name == "join" else ("poll",)
+                fn = {"join": self.join.start, "join/poll": self.join.poll, "join/guest": self.join.guest}[name]
+                keys = ("poll", "guest") if name == "join/poll" else ("accept_terms", "owns_copy")
                 return self._send(200, fn(**{k: doc[k] for k in keys if k in doc}))
             if name not in TOOLS:
                 return self._send(404, {"error": f"no tool {name!r}: GET /v1/tools"})

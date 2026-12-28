@@ -211,6 +211,8 @@ section > h2::before { content: ""; display: inline-block; width: .55rem; height
 .needs li::marker { font-family: var(--mono); color: var(--gold); font-weight: 700; }
 .needs h3 { margin: 0 0 .2rem; font-size: 1.15rem; }
 .needs p { margin: .2rem 0; color: var(--muted); }
+.topic-table th[scope=row] { text-align: left; }
+.needed { color: var(--gold); font: 700 .75rem var(--mono); white-space: nowrap; }
 .tier-table th[scope=row] { font-family: var(--mono); color: var(--gold); white-space: nowrap; }
 .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; padding: 0; list-style: none; counter-reset: step; }
 .step { padding: 1.1rem 1.2rem; margin: 0; counter-increment: step; }

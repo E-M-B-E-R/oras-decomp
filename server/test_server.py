@@ -132,6 +132,99 @@ class WorkTests(Base):
         with self.assertRaises(ValueError):
             w.refresh("<html>not found</html>")
 
+    TOPICS = json.dumps({"topics": [
+        {"id": "extra", "name": "Extra", "what": "a module", "needed": 2, "why": "w", "modules": ["DllX"], "classes": []},
+        {"id": "first", "name": "First", "what": "a class", "needed": 1, "modules": [], "classes": ["a::"]},
+        {"id": "rest", "name": "Rest", "needed": None, "modules": ["code.bin"], "classes": []}]})
+
+    def test_work_can_be_asked_for_by_a_part_of_the_game(self):
+        self.user("ann", tier=1)
+        t = self.core.topics
+        t.load(self.TOPICS)
+        got = self.core.list_topics()
+        self.assertEqual([x["id"] for x in got["topics"]], ["first", "extra", "rest"])        # needed first
+        self.assertEqual(got["needed_now"], ["first", "extra"])
+        extra = got["topics"][1]
+        self.assertEqual((extra["open"], extra["free"]), (1, 1))
+        self.assertEqual([c["where"] for c in self.core.claim(self.u(), topic="extra", count=9)["claimed"]], ["DllX:0x00000180"])
+        with self.assertRaisesRegex(Refused, "another topic"):
+            self.core.claim(self.u(), topic="dllx")                       # the same functions, by module
+        with self.assertRaisesRegex(Refused, "no topic"):
+            self.core.claim(self.u(), topic="battels")
+        for bad in ('{"topics": []}', '[]', '{"topics": [{"id": "needed", "name": "x"}]}', '{"topics": [{"id": "ab", "name": "x", "modules": "DllX"}]}'):
+            with self.assertRaises(ValueError):
+                t.load(bad)
+        self.assertEqual(len(t.list), 3)                                  # a bad file changes nothing
+
+    def test_the_project_s_own_topics_are_sound(self):
+        from server.topics import parse
+        root = Path(__file__).resolve().parents[1]
+        topics = parse((root / "config" / "topics.json").read_text(encoding="utf-8"))
+        work = Work(root / "config" / "as-v1.4")
+        modules = {m for m, _, _ in work.facts.values()}
+        for t in topics:
+            self.assertEqual([m for m in t["modules"] if m not in modules], [], t["id"])
+            for c in t["classes"]:
+                self.assertTrue(any(k.startswith(c) for _, k, _ in work.facts.values()), c)
+
+    def test_a_verified_match_shows_at_once_and_where_it_is(self):
+        self.user("ann", tier=1)
+        where = "0x00100040"
+        self.core.claim(self.u(), where=where)
+        self.core.submit(self.u(), where, "x")
+        s = self.core.stats()
+        self.assertEqual((s["fresh"]["functions"], s["recent"][0]["state"]), (1, "waiting"))
+        self.core.work.refresh(f"where,source\n{where},a.cpp\n")
+        s = self.core.stats()
+        self.assertEqual((s["fresh"]["functions"], s["recent"][0]["state"]), (0, "project"))
+
+    def test_a_close_try_is_shared_and_never_a_strike(self):
+        self.user("ann", tier=1)
+        self.user("bob", tier=1)
+        where = "0x00100040"
+        self.core.best = lambda w: {"words_differing": 3, "day": "2026-12-27", "text": "int f() { return 1; }"}
+        self.core.claim(self.u(), where=where)
+        self.verifier.next = {"status": "differ", "diffs": 3, "size": 256, "note": "3 words differ", "tricks": []}
+        got = self.core.submit(self.u(), where, "x", near=True)
+        self.assertTrue(got["shared"])
+        self.assertEqual((self.u()["strikes"], self.core._since("ann", 86400, failed=True)), (0, 0))
+        self.assertEqual([c["where"] for c in self.core.claim(self.u("bob"), topic="almost-done")["claimed"]], [where])
+        self.assertEqual(self.core.packet(self.u("bob"), where)["closest_try"]["words_differing"], 3)
+        self.verifier.next = {"status": "match", "diffs": 0, "size": 256, "note": None, "tricks": []}
+        self.assertTrue(self.core.submit(self.u("bob"), where, "x", near=True)["counted"])     # closer than they thought
+
+    def test_a_check_in_another_thread_is_recorded(self):
+        import sqlite3
+        import types
+        from server.verify import own_connections
+        path = str(Path(self.tmp.name) / "a.sqlite")
+        store = types.SimpleNamespace(_db=None)
+
+        def one():                      # as tools/attempts.py: one connection a process
+            if store._db is None:
+                store._db = sqlite3.connect(path)
+                store._db.execute("CREATE TABLE IF NOT EXISTS t (x)")
+            return store._db
+        store.db = one
+        own_connections(store)
+        own_connections(store)          # twice does no harm
+        store.db().execute("SELECT * FROM t").fetchall()
+        failed = []
+
+        def work():
+            try:
+                with store.db() as d:
+                    d.execute("INSERT INTO t VALUES (1)")
+            except sqlite3.Error as e:
+                failed.append(e)
+            store.db().close()
+        t = threading.Thread(target=work)
+        t.start()
+        t.join()
+        self.assertEqual(failed, [])
+        self.assertEqual(store.db().execute("SELECT COUNT(*) FROM t").fetchone()[0], 1)
+        store.db().close()
+
     def test_open_practice_and_what_is_left_out(self):
         w = self.core.work
         self.assertEqual(sorted(w.open), ["0x00100000", "0x00100040", "0x00100140", "DllX:0x00000180"])
@@ -177,6 +270,41 @@ class ClaimTests(Base):
         self.assertIsNone(self.store.holder("0x00100040", self.clock()))
         with self.assertRaises(Refused):
             self.core.extend(self.u("ann"), "0x00100040")               # expired: claim it again instead
+
+    def test_a_claim_is_not_renewed_for_days_without_a_try(self):
+        self.user("ann")
+        self.core.claim(self.u("ann"), where="0x00100140")              # advanced: 24 hours
+        self.clock.now += 24 * 3600 - 60
+        self.core.extend(self.u("ann"), "0x00100140")
+        self.clock.now += 24 * 3600 - 60
+        with self.assertRaises(Refused) as e:
+            self.core.extend(self.u("ann"), "0x00100140")
+        self.assertIn("sent nothing", str(e.exception))
+        self.store.run("INSERT INTO submissions (place, login, time, status) VALUES ('0x00100000', 'ann', ?, 'differ')", self.clock())
+        self.core.extend(self.u("ann"), "0x00100140")
+
+    def test_guests_together_hold_only_so_much(self):
+        from unittest import mock
+        self.user("guest~a"), self.user("guest~b"), self.user("ann")
+        with mock.patch("server.core.GUEST_CLAIMS", 2):
+            self.assertEqual(len(self.core.claim(self.u("guest~a"), count=5)["claimed"]), 2)
+            with self.assertRaises(Refused):
+                self.core.claim(self.u("guest~b"))
+            self.core.claim(self.u("ann"))
+
+    def test_junk_sent_as_a_close_try_counts_as_failed(self):
+        self.user("ann")
+        for status in ("refused", "error", "differ"):
+            self.store.run("INSERT INTO submissions (place, login, time, status, near) VALUES ('0x00100000', 'ann', ?, ?, '1')",
+                           self.clock(), status)
+        self.assertEqual(self.core._since("ann", 86400, failed=True), 2)
+
+    def test_the_limits_count_an_ipv6_line_once(self):
+        from server.web import one_line
+        self.assertEqual(one_line("2001:db8:1:2::1"), one_line("2001:db8:1:2:ffff::9"))
+        self.assertNotEqual(one_line("2001:db8:1:2::1"), one_line("2001:db8:1:3::1"))
+        self.assertEqual([one_line(a) for a in ("203.0.113.7", "::ffff:203.0.113.7", "::1", "x")],
+                         ["203.0.113.7", "203.0.113.7", "::1", "x"])
 
     def test_a_band_claim_takes_free_functions_up_to_the_tier_limit(self):
         self.user("ann")
@@ -248,12 +376,14 @@ class SubmitTests(Base):
 
     def test_practice_promotes_and_does_not_count(self):
         self.user("new", tier=0)
+        self.core.claim(self.u("new"), where="0x00100600")      # one it leaves
         for n in range(PRACTICE_TO_PROMOTE):
             where = "0x%08X" % (0x00100800 + 0x100 * n)
             self.core.claim(self.u("new"), where=where)
             out = self.core.submit(self.u("new"), where, "x")
             self.assertFalse(out["counted"])
         self.assertEqual(out["promoted_to"], 1)
+        self.assertEqual(self.store.claims_of("new", self.clock()), [])
         self.assertEqual((self.u("new")["tier"], self.u("new")["matches"], self.u("new")["practice"]), (1, 0, 5))
         self.assertEqual(self.core.scoreboard()["verified_here"]["functions"], 0)
 
@@ -303,6 +433,36 @@ class JoinTests(Base):
         with self.assertRaises(Refused):
             join.poll(started["poll"])
         self.assertNotIn(done["key"], [str(v) for r in self.store.all("SELECT * FROM users") for v in tuple(r)])
+
+    def test_a_guest_joins_without_github_and_can_get_a_name_later(self):
+        gh = FakeGitHub()
+        join = Join(self.store, gh, self.clock)
+        with self.assertRaises(Refused):
+            join.guest(accept_terms=True)
+        got = join.guest(accept_terms=True, owns_copy=True)
+        guest = self.store.user_of(got["key"])
+        self.assertTrue(guest["anonymous"])
+        self.store.run("UPDATE users SET tier = 1, practice = 5 WHERE login = ?", guest["login"])
+        where = "0x00100040"
+        self.core.claim(self.store.user(guest["login"]), where=where)
+        self.core.submit(self.store.user(guest["login"]), where, "x")
+        s = self.core.stats()
+        self.assertEqual((s["leaderboard"][0]["login"], s["recent"][0]["login"], s["fresh"]["by_login"][0]["login"]),
+                         ("Anonymous contributor",) * 3)
+        self.assertNotIn("guest~", json.dumps(s))
+        self.store.run("UPDATE users SET matches = 500 WHERE login = ?", guest["login"])
+        self.assertIsNone(self.core._promote(guest["login"]))           # no higher without GitHub
+        self.assertIn("GitHub", self.core.whoami(self.store.user(guest["login"]))["next_tier"])
+        started = join.start(accept_terms=True, owns_copy=True)
+        gh.approved = True
+        self.clock.now += 6
+        done = join.poll(started["poll"], guest=got["key"])
+        self.assertEqual((done["login"], done["moved"], self.store.user("octo")["matches"]), ("octo", 500, 500))
+        self.assertIsNone(self.store.user_of(got["key"]))
+        self.assertEqual(self.store.one("SELECT login FROM done")[0], "octo")
+        self.assertEqual(self.store.adopt(done["key"], "ann"), 0)       # only a guest's work moves
+        with self.assertRaises(Refused):
+            Join(self.store, gh, self.clock, guests=False).guest(True, True)
 
     def test_joining_is_closed_without_a_github_app(self):
         with self.assertRaises(Refused):
@@ -370,7 +530,7 @@ class WebTests(Base):
         self.assertEqual((code, init["result"]["protocolVersion"]), (200, "2025-03-26"))
         self.assertEqual(self.call("/mcp", {"jsonrpc": "2.0", "method": "notifications/initialized"})[0], 202)
         names = [t["name"] for t in rpc("tools/list", key=None)[1]["result"]["tools"]]
-        self.assertEqual(names, ["whoami", "list_bands", "claim", "packet", "submit", "extend", "giveup", "flag", "message_maintainers"])
+        self.assertEqual(names, ["whoami", "list_bands", "list_topics", "claim", "packet", "submit", "extend", "giveup", "flag", "message_maintainers"])
         self.assertEqual(rpc("tools/call", {"name": "claim", "arguments": {"band": "0-64"}}, key=None)[0], 401)
         code, out = rpc("tools/call", {"name": "claim", "arguments": {"band": "513-1024"}})
         got = json.loads(out["result"]["content"][0]["text"])

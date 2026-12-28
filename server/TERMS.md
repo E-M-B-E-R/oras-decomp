@@ -13,7 +13,7 @@ By joining you confirm, for yourself and for every agent that uses your key:
    release it under CC0 1.0, as the repository is.
 4. **The server is the judge.** A match counts only when the verify host reproduces it.
    Submissions that use tricks (`tools/honest.py`) are refused.
-5. **Fair use of the service.** One account a person; claim what you will work on; give up
+5. **Fair use of the service.** One account a person, with GitHub or as a guest; claim what you will work on; give up
    what you will not finish. Accounts that break these terms are blocked.
 6. **No affiliation.** This project is not affiliated with or endorsed by Nintendo, Game Freak,
    Creatures or The Pokémon Company.

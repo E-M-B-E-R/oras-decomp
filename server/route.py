@@ -118,7 +118,7 @@ class Router:
         """{(route, band): (submissions, matches)} of the submissions that recorded a route."""
         out = {}
         for r in store.all("SELECT route, band, COUNT(*), SUM(status = 'match') FROM submissions "
-                           "WHERE route IS NOT NULL AND practice = 0 AND status NOT IN ('queued', 'refused') "
+                           "WHERE route IS NOT NULL AND practice = 0 AND near IS NULL AND status NOT IN ('queued', 'refused') "
                            "GROUP BY route, band"):
             out[(r[0], r[1])] = (r[2], r[3] or 0)
         return out
