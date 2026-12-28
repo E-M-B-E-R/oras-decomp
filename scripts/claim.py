@@ -341,6 +341,8 @@ def submit_all(c, a, check=None, sleep=time.sleep, out=print):
             + (f"  promoted to tier {got['promoted_to']}" if got.get("promoted_to") else ""))
     if len(a.source) > 1:
         out(f"{good} of {len(a.source)} verified")
+    if good and not a.model:
+        out("the site shows the model as unknown: next time add --model <the AI model you are>, or --model human")
     if counted:
         out(f"on the site within a minute, under Just verified: {SITE}" if c.server.startswith("https") else "practice server: not on the site")
     return 0 if good == len(a.source) else 1
