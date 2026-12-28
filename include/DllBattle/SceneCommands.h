@@ -17,6 +17,7 @@ struct Unk_CommandArgs {
     s32 from;  // the frames
     s32 to;
     u32 slot;
+    u32 unk_10;
 };
 
 struct Unk_Actor {
@@ -35,7 +36,7 @@ struct Unk_Actor {
     virtual void v30();
     virtual void v34();
     virtual void v38();
-    virtual void v3C();
+    virtual const Vec3* v3C();
     virtual void v40();
     virtual void v44(const Vec3* turn, u32 a);
     virtual void v48();
@@ -53,7 +54,7 @@ struct Unk_Actor {
     virtual void v78();
     virtual void v7C();
     virtual void v80();
-    virtual void v84();
+    virtual bool v84();
     virtual void v88(u32 on);
     virtual void v8C();
     virtual void v90();
@@ -92,7 +93,8 @@ struct Unk_Actor {
     virtual void v114(bool on);
     virtual void v118(bool on);
     virtual void v11C(bool on);
-    u8 unk_4[0xB8];
+    u8 unk_4[0xB4];
+    void* scene;
     u32 unk_BC;
     void* unk_C0;
     u32 unk_C4;
@@ -223,7 +225,7 @@ struct Unk_View {
     virtual void v78();
     virtual void v7C();
     virtual void v80();
-    virtual void v84();
+    virtual bool v84();
     virtual void v88();
     virtual void v8C();
     virtual void v90();
