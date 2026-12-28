@@ -22,11 +22,14 @@ namespace math {
 template <typename T>
 class TransBase {
 public:
-    TransBase() {}
+    TransBase() {
+        m_step = 0;
+        m_finished = 1;
+    }
     TransBase(const T& start, const T& end, s32 steps) { Init(start, end, steps); }
     virtual ~TransBase();
     virtual void vf2();
-    virtual void vf3();
+    virtual const T* vf3();  // goes one step on
     virtual void vf4();
     virtual void vf5();
     virtual void vf6();
@@ -54,7 +57,7 @@ public:
     TransLiner() {}
     TransLiner(const T& start, const T& end, s32 steps) : TransBase<T>(start, end, steps) {}
     virtual ~TransLiner();
-    virtual void vf3();
+    virtual const T* vf3();  // goes one step on
 };
 
 template <typename T>
@@ -62,7 +65,7 @@ class TransCurveFast : public TransBase<T> {
 public:
     TransCurveFast(const T& start, const T& end, s32 steps) : TransBase<T>(start, end, steps) {}
     virtual ~TransCurveFast();
-    virtual void vf3();
+    virtual const T* vf3();  // goes one step on
 };
 
 template <typename T>
@@ -70,7 +73,7 @@ class TransCurveSlow : public TransBase<T> {
 public:
     TransCurveSlow(const T& start, const T& end, s32 steps) : TransBase<T>(start, end, steps) {}
     virtual ~TransCurveSlow();
-    virtual void vf3();
+    virtual const T* vf3();  // goes one step on
 };
 
 inline void DeleteAxis(TransBase<f32>*& axis) {
@@ -82,7 +85,7 @@ template <typename TTrans>
 class TransVec : public TransBase<Unk_TransVec3> {
 public:
     virtual ~TransVec();
-    virtual void vf3();
+    virtual const Unk_TransVec3* vf3();
     virtual void Set(const Unk_TransVec3& start, const Unk_TransVec3& end, s32 steps, Unk_TransHeap* heap);
     virtual void DeleteAxes();
 
@@ -90,12 +93,6 @@ public:
 
     TransBase<f32>* m_axes[3];
 };
-
-template <>
-inline TransBase<Unk_TransVec3>::TransBase() {
-    m_step = 0;
-    m_finished = 1;
-}
 
 template <>
 inline TransBase<Unk_TransVec3>::~TransBase() {}

@@ -178,6 +178,18 @@ the start in locals, the minimum by "set, then put back if the old one is lower"
   setups of a battle are open for that reason: `DllBattle:0x00015A7C`, `0x00016284`, `0x0001684C`, `0x00017288`. All
   else in them is settled; the load of the first byte of the battle's settings has no explanation yet.
 
+## Order of loads and registers in started work
+Found with functions that make an object or a piece of work; each settled a match.
+- A pointer that is only passed through: `const T* own = me->room->own;` before a call, then `own->field` in it, moves
+  the stores of the other arguments after the first load (`DllBattle:0x00063924`).
+- The work of a task as `void*` first and cast in a line of its own swaps the two saved registers of the list and the
+  work (`DllBattle:0x0005D04C`, `0x0005907C`, `0x0005D3F0`).
+- `if (n == 0) { short; } else { long; }` lets the compiler put the rest of a long inlined step behind the loop's other
+  branch; `if (n != 0)` with the same arms does not (`DllBattle:0x00089AE0`, `0x0008C480`).
+- `u32 frames` or a flag passed to an inlined step: the order of its parameters decides which stack slots are left over.
+- Three arguments of `gfl::math::TransSin` are the times, the size and the middle; its base starts with
+  `m_step = 0` and `m_finished = 1`, like the one for three values (`DllBattle:0x0005CEF0`, `0x00034C9C`).
+
 ## Open
 - 63 functions with a call to a function that was left out: 27 in DllBattle, 19 in the executable, 7 in DllField.
 - Handlers with the number at `+0x38`: `0x000C0648` (two saved registers are swapped), `0x0005051C` (saved
