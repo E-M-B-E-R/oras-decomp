@@ -1,0 +1,8 @@
+// file: src/main/unsorted/sub_004F02F4__0x004F02F4.cpp
+// The same code as 0x001F41FC, for other callees and data; type and field names are guesses.
+#include "types.h"
+//! 0x004F02F4 sub_004F02F4
+extern "C" u32 sub_0027E4E8(void* self, u32 a1, u32 a2, u32 a3, u32 a4);
+extern "C" u32 sub_004F02F4(u8* self, u32 a1, u32 a2, u32 a3, u32 a4) {
+    return sub_0027E4E8(self + 8, a1, a2, a3, a4);
+}
