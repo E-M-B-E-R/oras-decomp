@@ -75,8 +75,9 @@ Omega Ruby (`MATCH_VERSION=or-v1.4`, needs `orig/or-v1.4/`): `config/or-v1.4/map
 ## The loop
 
 1. Read the function: `python -I tools/match.py show <where>`.
-2. Write it in `src/main/<namespace>/<File>.cpp` (the executable) or
-   `src/<Module>/<namespace>/<File>.cpp` (a module), with `//! <where> <symbol>` above each
+2. Write it in `src/main/<namespace>/<Class>/<File>.cpp` (the executable) or
+   `src/<Module>/<namespace>/<Class>/<File>.cpp` (a module), or in that program's `unsorted/` when its
+   class is not known, with `//! <where> <symbol>` above each
    function. Never write in a `generated/` folder.
 3. Check: `python -I tools/match.py check <file> <where> --sym <symbol>`.
 4. `RESULT: MATCH` is the only success. On `DIFFER`, change the source and check again.

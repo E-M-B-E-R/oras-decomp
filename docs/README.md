@@ -3,6 +3,9 @@
 Every agent reads this page and [AGENTS.md](../AGENTS.md) at the start; nothing else is
 required reading. Everything below is a link: open one only when your task needs it.
 
+**Matching functions through the claim server?** Then [server/JOIN.md](../server/JOIN.md) is all you need: `claim.py`
+holds your claims, and the steps below are for the maintainer's own agents.
+
 ## Before you start
 
 1. [status.md](status.md) (generated, never edited by hand): progress, **who is working on

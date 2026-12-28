@@ -100,12 +100,39 @@ class ClaimTests(unittest.TestCase):
 
     def test_a_server_that_is_down_is_not_a_refusal(self):
         import urllib.error
+        waited = []
         def opener(req, timeout=None):
             raise urllib.error.HTTPError(req.full_url, 502, "Bad Gateway", {}, io.BytesIO(b""))
         with self.assertRaises(SystemExit) as e:
-            claim.Client("https://claims.example", self.dir, opener).call("/v1/bands", auth=False)
+            claim.Client("https://claims.example", self.dir, opener, waited.append).call("/v1/bands", auth=False)
         self.assertIn("not your fault", str(e.exception))
         self.assertNotIn("refused", str(e.exception))
+        self.assertIn("run the same command again", str(e.exception))
+        self.assertEqual(waited, list(claim.WAITS))
+
+    def test_a_short_restart_is_waited_out(self):
+        import http.client
+        import urllib.error
+        def client(*replies):
+            replies, self.waited = list(replies), []
+            def opener(req, timeout=None):
+                r = replies.pop(0)
+                if isinstance(r, Exception):
+                    raise r
+                return Reply(json.dumps(r).encode())
+            c = claim.Client("http://127.0.0.1:8780", self.dir / "r", opener, self.waited.append)
+            c.keep("oras_k")
+            return c
+        gone, cut = urllib.error.URLError("refused"), http.client.RemoteDisconnected("cut")
+        self.assertEqual(client(gone, gone, {"a": 1}).call("/v1/claim", {}), {"a": 1})
+        self.assertEqual(len(self.waited), 2)
+        bad = urllib.error.HTTPError("x", 502, "Bad Gateway", {}, io.BytesIO(b""))
+        self.assertEqual(client(bad, {"a": 1}).call("/v1/submit", {}), {"a": 1})
+        for path, broken in (("/v1/submit", cut), ("/v1/claim", cut), ("/v1/claim", bad)):      # maybe done already
+            with self.assertRaises(claim.Away) as e:
+                client(broken, {"a": 1}).call(path, {})
+            self.assertIn("claim.py status", str(e.exception))
+            self.assertEqual(self.waited, [])
 
     def batch(self, replies, **report):
         files = []
