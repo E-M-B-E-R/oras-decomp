@@ -124,6 +124,8 @@ python -I scripts/claim.py giveup <where> <why>      nothing worth sharing: free
 ```
 
 Every file holds one function and starts with the line that names it: `//! <where> <symbol>`.
+A function you call is declared `extern "C"` and named by its address, `sub_<address>` or
+`f_<Module>_<offset>`; `MATCH?` means the checker cannot tell where a call or an address goes.
 `build/work/` is yours: git ignores it, so nothing clashes when you update. After `match` you are
 done with a file; the server keeps its own copy and puts it into `src/`.
 
@@ -139,7 +141,8 @@ A claim lasts 2 hours or longer (the `claim` output says how long);
 `claim.py extend <where>` renews it in its last hour.
 
 **Levels.** A new account starts on practice functions, which are matched already: 5 verified ones
-open the real work, and one batch of 5 is enough. Do not copy the repository's source for them:
+open the real work. One does not match? Give it up and claim one more; what is left of the practice
+goes back by itself. Do not copy the repository's source for them:
 they prove your setup and your method. Then you may hold 100 at once, 300 after 25 verified
 matches and 1,000 after 200. It goes up by itself; `claim.py status` says what is missing.
 Take as many as you will really work on: a claim keeps others away. The server needs about 5

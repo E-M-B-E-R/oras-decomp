@@ -285,15 +285,15 @@ class Core:
         out = {k: row[k] for k in ("where", "size", "band", "mode", "library", "name", "class")}
         out["symbol"] = self._symbol(row)
         out["practice"] = row["band"] == PRACTICE
-        out["read_first"] = ["AGENTS.md", "CONTRIBUTING.md"]
+        out["rules"] = "AGENTS.md; read it once a chat, `python -I scripts/claim.py start` prints the short form"
         out["see_the_code"] = f"python -I tools/match.py show {row['where']}   (your own copy; never share its output)"
         out["check"] = (f"python -I tools/match.py check <your source> {row['where']} --sym {out['symbol']}"
                         "   then   python -I tools/honest.py <your source>")
         out["submit_with"] = "python -I scripts/claim.py submit <your source>   (checks here first, then sends)"
-        out["answer"] = ("submit one fenced cpp block whose first line is `// file: src/...cpp`, with "
-                         f"`//! {row['where']} {out['symbol']}` above the function; a header you propose is a "
-                         "second block `// file: include/...h`, and makes the match wait for a maintainer. "
-                         "submit only what your checker calls MATCH")
+        out["answer"] = (f"with claim.py: one file, build/work/<name>.cpp, with `//! {row['where']} {out['symbol']}` above "
+                         "the function; it does the rest. only without claim.py (MCP): one fenced cpp block whose first "
+                         "line is `// file: src/...cpp`; a header you propose is a second block `// file: include/...h`, "
+                         "and makes the match wait for a maintainer. submit only what your checker calls MATCH")
         out["never"] = "no game bytes, disassembly or tables in an answer, a flag or a message"
         if row["band"] != PRACTICE:
             out["route"] = self.router.explain(row["where"], self.router.failures(self.store),
@@ -468,6 +468,10 @@ class Core:
         if tier == u["tier"]:
             return None
         self.store.run("UPDATE users SET tier = ? WHERE login = ?", tier, login)
+        if u["tier"] == 0:                      # past practice: what is left of it is no longer theirs to do
+            for r in self.store.claims_of(login, self.clock()):
+                if r["place"] in self.work.practice:
+                    self.store.release(r["place"], login)
         return tier
 
     def giveup(self, user, where, reason=None):

@@ -341,12 +341,14 @@ class SubmitTests(Base):
 
     def test_practice_promotes_and_does_not_count(self):
         self.user("new", tier=0)
+        self.core.claim(self.u("new"), where="0x00100600")      # one it leaves
         for n in range(PRACTICE_TO_PROMOTE):
             where = "0x%08X" % (0x00100800 + 0x100 * n)
             self.core.claim(self.u("new"), where=where)
             out = self.core.submit(self.u("new"), where, "x")
             self.assertFalse(out["counted"])
         self.assertEqual(out["promoted_to"], 1)
+        self.assertEqual(self.store.claims_of("new", self.clock()), [])
         self.assertEqual((self.u("new")["tier"], self.u("new")["matches"], self.u("new")["practice"]), (1, 0, 5))
         self.assertEqual(self.core.scoreboard()["verified_here"]["functions"], 0)
 

@@ -342,7 +342,7 @@ def submit_all(c, a, check=None, sleep=time.sleep, out=print):
     if len(a.source) > 1:
         out(f"{good} of {len(a.source)} verified")
     if counted:
-        out(f"on the site within a minute, under Just verified: {SITE}")
+        out(f"on the site within a minute, under Just verified: {SITE}" if c.server.startswith("https") else "practice server: not on the site")
     return 0 if good == len(a.source) else 1
 
 
@@ -401,6 +401,8 @@ CARD = """the work in short (no need to read the guides again in this chat):
   never   assembly, tables of machine code, volatile, goto, do/while(0), weak, #pragma or __declspec tricks, locals never
           used, no-op operations, the same code in both arms of an if, a vtable set by hand, changes to shared headers
   never   send or commit game files, disassembly or the compiler; nothing of them leaves this PC
+  calls   declare a function you call as extern "C", named sub_<address> or f_<Module>_<offset>; MATCH? means the
+          checker cannot tell where a call or an address goes: the name is wrong or not known yet
   stuck   after 8 checks: claim.py near <file> --why "what is left"; it costs nothing. then take another
   report  after each batch, one line to your person: how many were verified, what is next. do not ask, go on"""
 
