@@ -50,7 +50,7 @@ u32 f_DllBattle_00000870(u16 move);
 u32 f_DllBattle_000009A8(u16 move, u32 a);
 void f_DllBattle_00000C28();
 u32 f_DllBattle_00001550(u16 move);
-void f_DllBattle_00001558(u16 move, u32 i, s32* value);
+u32 f_DllBattle_00001558(u16 move, u32 i, s32* value);
 u32 f_DllBattle_00001560(void* a, u32 b);
 void f_DllBattle_00011254(Unk_Entry* entry, u32 place);
 u32 f_DllBattle_0001D108(Unk_Flow* flow, Unk_BattlePokemon* pokemon, u16 amount, u32 a);
@@ -135,7 +135,7 @@ void f_DllBattle_000718D0();
 u32 f_DllBattle_00071934(Unk_Flow* flow, const Unk_ShortText* text);
 void f_DllBattle_00071F78(void* queue, u32 effect, ...);
 u8 f_DllBattle_00072018(void* a, u8 pokemon);
-void f_DllBattle_0007224C(Unk_Flow* flow);
+bool f_DllBattle_0007224C(Unk_Flow* flow);  // if anything was changed
 void f_DllBattle_0007262C(void* rule, Unk_BattlePokemon* pokemon);
 void f_DllBattle_0007274C(Unk_Flow* flow, u32 side, u32 a, u32 b);
 u32 f_DllBattle_000729B4(Unk_Flow* flow, u32 weather, u32 turns);

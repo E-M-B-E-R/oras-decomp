@@ -9,6 +9,15 @@
 extern "C" void f_DllBattle_000003A8(u32, u32, u32);
 
 // the source of an event: an ability, item, move or field effect (m_subId is its number)
+struct Unk_Flow;
+struct Unk_EventFactor;
+
+// what a factor does at one event (guess)
+struct Unk_FactorHandler {
+    u8 event;
+    void (*run)(Unk_EventFactor* factor, Unk_Flow* flow, u8 pokemon, s32* work);
+};
+
 struct Unk_EventFactor {
     u16 GetSubId() const;
     u8 Get3B() const;
@@ -16,18 +25,21 @@ struct Unk_EventFactor {
 
     Unk_EventFactor* prev;
     Unk_EventFactor* next;
-    u32 unk_8;
+    const Unk_FactorHandler* handlers;
     u32 unk_C;
     u8 kind;
     u8 unk_11[3];
     u32 unk_14;
-    u32 unk_18 : 24;
-    u32 unk_18_24 : 1;
-    u32 unk_18_25 : 2;
+    u32 depth : 16;
+    u32 count : 8;    // of handlers
+    u32 running : 1;  // acts at this moment (guess)
+    u32 hidden : 1;
+    u32 always : 1;
     u32 gone : 1;
-    u32 unk_18_28 : 1;
+    u32 again : 1;  // may act while it acts (guess)
     u32 used : 1;
-    u32 unk_18_30 : 2;
+    u32 mute : 1;
+    u32 mark : 1;
     u32 unk_1C[7];
     u16 m_subId;
     u8 pokemon;
