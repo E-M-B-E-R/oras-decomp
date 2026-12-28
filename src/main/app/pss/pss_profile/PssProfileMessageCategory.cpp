@@ -27,6 +27,7 @@ public:
     virtual ~PssProfileMessageCategory();
 };
 //! 0x00343544 _ZN3app3pss11pss_profile25PssProfileMessageCategoryD1Ev
+//! 0x003434E4 _ZN3app3pss11pss_profile25PssProfileMessageCategoryD0Ev set=fpreg
 PssProfileMessageCategory::~PssProfileMessageCategory() {
     if (m_20) { delete m_20; m_20 = 0; }
     if (m_24) { delete m_24; m_24 = 0; }

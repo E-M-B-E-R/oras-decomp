@@ -35,6 +35,7 @@ ParentScene<T>::~ParentScene() {
 }
 
 //! 0x0056BE10 _ZN5movie11ParentSceneINS_13MovieProcBaseEED1Ev
+//! 0x0056BDB0 _ZN5movie11ParentSceneINS_13MovieProcBaseEED0Ev set=fpreg
 template class ParentScene<MovieProcBase>;
 
 }

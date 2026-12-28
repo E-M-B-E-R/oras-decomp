@@ -23,6 +23,7 @@ public:
     virtual ~BossFilelistDownloadThread();
 };
 //! 0x0042F3F8 _ZN6gflnet4boss26BossFilelistDownloadThreadD1Ev
+//! 0x0042F3AC _ZN6gflnet4boss26BossFilelistDownloadThreadD0Ev set=fpreg
 BossFilelistDownloadThread::~BossFilelistDownloadThread() {
     if (m_38) { delete m_38; m_38 = 0; }
 }

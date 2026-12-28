@@ -35,8 +35,8 @@ public:
         m_value = start;
         m_start = start;
         m_end = end;
-        m_step = 0;
         m_steps = steps;
+        m_step = 0;
         m_finished = 0;
     }
 
@@ -51,6 +51,7 @@ public:
 template <typename T>
 class TransLiner : public TransBase<T> {
 public:
+    TransLiner() {}
     TransLiner(const T& start, const T& end, s32 steps) : TransBase<T>(start, end, steps) {}
     virtual ~TransLiner();
     virtual void vf3();
@@ -72,6 +73,10 @@ public:
     virtual void vf3();
 };
 
+inline void DeleteAxis(TransBase<f32>*& axis) {
+    delete axis;
+}
+
 // A vector's transition: one TTrans for each axis that has to move.
 template <typename TTrans>
 class TransVec : public TransBase<Unk_TransVec3> {
@@ -81,8 +86,26 @@ public:
     virtual void Set(const Unk_TransVec3& start, const Unk_TransVec3& end, s32 steps, Unk_TransHeap* heap);
     virtual void DeleteAxes();
 
+    TransVec(const Unk_TransVec3& start, const Unk_TransVec3& end, s32 steps, Unk_TransHeap* heap);  // each module has its own
+
     TransBase<f32>* m_axes[3];
 };
+
+template <>
+inline TransBase<Unk_TransVec3>::TransBase() {
+    m_step = 0;
+    m_finished = 1;
+}
+
+template <>
+inline TransBase<Unk_TransVec3>::~TransBase() {}
+
+template <typename TTrans>
+TransVec<TTrans>::~TransVec() {
+    DeleteAxis(m_axes[0]);
+    DeleteAxis(m_axes[1]);
+    DeleteAxis(m_axes[2]);
+}
 
 template <typename TTrans>
 void TransVec<TTrans>::DeleteAxes() {

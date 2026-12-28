@@ -14,6 +14,7 @@ public:
     virtual ~TalkWindow();
 };
 //! 0x00349000 _ZN3app4tool10TalkWindowD1Ev
+//! 0x00348FBC _ZN3app4tool10TalkWindowD0Ev set=fpreg
 TalkWindow::~TalkWindow() {
     if (m_1C) { delete m_1C; m_1C = 0; }
 }

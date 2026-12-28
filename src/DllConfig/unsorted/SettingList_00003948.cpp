@@ -53,6 +53,7 @@ public:
 };
 
 //! DllConfig:0x000015BC _ZN3app6config11SettingListD1Ev
+//! DllConfig:0x00001550 _ZN3app6config11SettingListD0Ev set=fpreg
 //! DllConfig:0x00003948 _ZThn16_N3app6config11SettingListD1Ev
 //! DllConfig:0x000038E0 _ZThn16_N3app6config11SettingListD0Ev
 SettingList::~SettingList() {

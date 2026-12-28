@@ -40,6 +40,7 @@ public:
 };
 
 //! DllStatus:0x0000A148 _ZN3app6status6ParamsD1Ev
+//! DllStatus:0x0000A114 _ZN3app6status6ParamsD0Ev set=fpreg
 //! DllStatus:0x0000EB78 _ZThn8_N3app6status6ParamsD1Ev
 Params::~Params() {
     f_DllStatus_00000410(static_cast<util::G2dLayoutContainer*>(this));

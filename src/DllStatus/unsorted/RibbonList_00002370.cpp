@@ -53,6 +53,7 @@ public:
 };
 
 //! DllStatus:0x00002370 _ZN3app6status10RibbonListD1Ev
+//! DllStatus:0x00002304 _ZN3app6status10RibbonListD0Ev set=fpreg
 //! DllStatus:0x0000E840 _ZThn16_N3app6status10RibbonListD1Ev
 //! DllStatus:0x0000E7D8 _ZThn16_N3app6status10RibbonListD0Ev
 RibbonList::~RibbonList() {

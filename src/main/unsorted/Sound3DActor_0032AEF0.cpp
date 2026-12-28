@@ -37,6 +37,7 @@ public:
 };
 
 //! 0x0032AEF0 _ZN2nw3snd12Sound3DActorD1Ev
+//! 0x0032AEC0 _ZN2nw3snd12Sound3DActorD0Ev set=fpreg
 //! 0x004F1D70 _ZThn88_N2nw3snd12Sound3DActorD1Ev
 Sound3DActor::~Sound3DActor() {
     sub_0032AE28(this);

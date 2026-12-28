@@ -8,6 +8,7 @@ struct Unk_main_vtable_005E1BF4 {
 
 // gives back what the object holds (sub_0049ED80)
 //! 0x0049EEA4 Unk_main_vtable_005E1BF4D1Ev
+//! 0x0049EE80 Unk_main_vtable_005E1BF4D0Ev set=fpreg
 Unk_main_vtable_005E1BF4::~Unk_main_vtable_005E1BF4() {
     sub_0049ED80();
 }

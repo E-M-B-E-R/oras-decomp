@@ -19,6 +19,7 @@ public:
     virtual ~NaviLayout();
 };
 //! DllTownmap:0x00001BAC _ZN3app7townmap10NaviLayoutD1Ev
+//! DllTownmap:0x00001B44 _ZN3app7townmap10NaviLayoutD0Ev set=fpreg
 NaviLayout::~NaviLayout() {
     f_DllTownmap_00000388(m_C);
     f_DllTownmap_00000390(m_C);

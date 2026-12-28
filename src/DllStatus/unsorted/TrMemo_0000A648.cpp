@@ -40,6 +40,7 @@ public:
 };
 
 //! DllStatus:0x0000A648 _ZN3app6status6TrMemoD1Ev
+//! DllStatus:0x0000A614 _ZN3app6status6TrMemoD0Ev set=fpreg
 //! DllStatus:0x0000EBDC _ZThn8_N3app6status6TrMemoD1Ev
 TrMemo::~TrMemo() {
     f_DllStatus_00000410(static_cast<util::G2dLayoutContainer*>(this));

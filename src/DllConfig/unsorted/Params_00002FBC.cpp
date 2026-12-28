@@ -62,6 +62,7 @@ public:
 };
 
 //! DllConfig:0x00002FBC _ZN3app6config6ParamsD1Ev
+//! DllConfig:0x00002F48 _ZN3app6config6ParamsD0Ev set=fpreg
 //! DllConfig:0x00003A94 _ZThn8_N3app6config6ParamsD1Ev
 Params::~Params() {
     Clear();
