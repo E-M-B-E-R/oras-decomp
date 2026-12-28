@@ -4470,6 +4470,7 @@ DllField:0x0001DB90,f_DllField_0001DB90,src/DllField/unsorted/FieldCounterPages.
 DllField:0x0001DC74,f_DllField_0001DC74,src/DllField/unsorted/FieldLongParts.cpp,d41c6ab54b238677
 DllField:0x0001DD04,f_DllField_0001DD04,src/DllField/unsorted/FieldCounterPages.cpp,c4e7c72738ab7048
 DllField:0x0001DDC8,f_DllField_0001DDC8,src/DllField/unsorted/FieldCounterPages.cpp,f198f6d1771477c9
+DllField:0x0001E38C,f_DllField_0001E38C,src/DllField/unsorted/FieldMemberMoves.cpp,dbb44c42f64c1e4d
 DllField:0x0001EE20,f_DllField_0001EE20,src/DllField/generated/tiny_000.cpp,06219a17e285b590
 DllField:0x0001EE24,f_DllField_0001EE24,src/DllField/generated/tiny_000.cpp,7051382e87129168
 DllField:0x0001EE28,f_DllField_0001EE28,src/DllField/generated/tiny_000.cpp,3dac28a6ef1b1f14
@@ -6413,6 +6414,8 @@ DllField:0x00097EA0,f_DllField_00097EA0,src/DllField/unsorted/FieldSideAsks.cpp,
 DllField:0x00098214,f_DllField_00098214,src/DllField/generated/tiny_002.cpp,f41812f619895bc0
 DllField:0x00098234,f_DllField_00098234,src/DllField/unsorted/FieldRowPicks.cpp,a74419489a553f7c
 DllField:0x000983F0,f_DllField_000983F0,src/DllField/unsorted/FieldWorkStarts.cpp,242475bd057c9db7
+DllField:0x00098938,f_DllField_00098938,src/DllField/unsorted/FieldMemberMoves.cpp,183bd40a65d366b6
+DllField:0x00098C3C,f_DllField_00098C3C,src/DllField/unsorted/FieldRowKinds.cpp,00e05212e7494dec
 DllField:0x0009A194,f_DllField_0009A194,src/DllField/unsorted/SwitchTables.cpp,42d377d7292c4796
 DllField:0x0009A300,f_DllField_0009A300,src/DllField/generated/tiny_001.cpp,da69dbf561430d7e
 DllField:0x0009AA80,f_DllField_0009AA80,src/DllField/unsorted/FieldFamilies.cpp,2349a7e3441611a3
@@ -6644,6 +6647,7 @@ DllField:0x000CAE50,f_DllField_000CAE50,src/DllField/unsorted/f_DllField_000CAE5
 DllField:0x000CB344,f_DllField_000CB344,src/DllField/generated/tiny_001.cpp,669bd8a3225ab6c8
 DllField:0x000CB364,f_DllField_000CB364,src/DllField/unsorted/f_DllField_000CB364.cpp,fc5a52d49bbff3e2
 DllField:0x000CB36C,f_DllField_000CB36C,src/DllField/unsorted/FieldKeyWaits.cpp,42c1a6c89373278b
+DllField:0x000CC1D8,f_DllField_000CC1D8,src/DllField/unsorted/FieldPageKeys.cpp,a13f5615b92fa809
 DllField:0x000CCC4C,f_DllField_000CCC4C,src/DllField/unsorted/FieldTeamCommands.cpp,d24994e1bc04aaa0
 DllField:0x000CCF5C,f_DllField_000CCF5C,src/DllField/unsorted/FieldPageSteps.cpp,000c07432f15a90f
 DllField:0x000CD06C,f_DllField_000CD06C,src/DllField/unsorted/FieldTeamPages.cpp,d79c32ca76bc9496
@@ -6686,6 +6690,7 @@ DllField:0x000D0988,f_DllField_000D0988,src/DllField/unsorted/FieldPageSteps.cpp
 DllField:0x000D09F4,f_DllField_000D09F4,src/DllField/unsorted/FieldSmallParts.cpp,27d6c78d66e1d158
 DllField:0x000D0A10,f_DllField_000D0A10,src/DllField/unsorted/f_DllField_000D0A10.cpp,acb685cd44f84aee
 DllField:0x000D0AD4,f_DllField_000D0AD4,src/DllField/unsorted/FieldFrameEnds.cpp,011fa8750dd48469
+DllField:0x000D0C34,f_DllField_000D0C34,src/DllField/unsorted/FieldRowKinds.cpp,cf79813c6a813190
 DllField:0x000D19AC,_ZN5field9subscreen9FieldMenuD0Ev,src/DllField/field/subscreen/FieldMenu.cpp,6ea4dafabfe06780
 DllField:0x000D19E4,_ZN5field9subscreen9FieldMenuD1Ev,src/DllField/field/subscreen/FieldMenu.cpp,93a0fbb4d86bc93a
 DllField:0x000D2540,f_DllField_000D2540,src/DllField/unsorted/f_DllField_000D2540.cpp,91a9598dc287397f
@@ -7400,6 +7405,7 @@ DllField:0x000E6730,f_DllField_000E6730,src/DllField/unsorted/SwitchFunctions.cp
 DllField:0x000E6CC8,f_DllField_000E6CC8,src/DllField/unsorted/FieldSmallParts2.cpp,44c70c23281fe848
 DllField:0x000E6CF4,f_DllField_000E6CF4,src/DllField/unsorted/SwitchFunctions.cpp,af4d18e0a20a826c
 DllField:0x000E704C,f_DllField_000E704C,src/DllField/unsorted/f_DllField_000E704C.cpp,cf1736a26e78f915
+DllField:0x000E7054,f_DllField_000E7054,src/DllField/unsorted/FieldRowKinds.cpp,65129787c8fdb63a
 DllField:0x000E7240,f_DllField_000E7240,src/DllField/unsorted/FieldPageSetup.cpp,01cea26f8364e02c
 DllField:0x000E8060,f_DllField_000E8060,src/DllField/unsorted/SwitchFunctions.cpp,1a9c47d217999da9
 DllField:0x000E8094,f_DllField_000E8094,src/DllField/unsorted/FieldPageSetup.cpp,775fc0f53c441ddf
