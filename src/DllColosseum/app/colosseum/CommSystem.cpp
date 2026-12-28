@@ -15,6 +15,7 @@ public:
     virtual ~CommSystem();
 };
 //! DllColosseum:0x00000AE8 _ZN3app9colosseum10CommSystemD1Ev
+//! DllColosseum:0x00000AA0 _ZN3app9colosseum10CommSystemD0Ev set=fpreg
 CommSystem::~CommSystem() {
     f_DllColosseum_000001B8(m_8);
     if (m_8) { delete m_8; m_8 = 0; }

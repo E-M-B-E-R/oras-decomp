@@ -54,6 +54,7 @@ public:
 };
 
 //! DllStatus:0x0000518C _ZN3app6status15ContestWazaListD1Ev
+//! DllStatus:0x00005120 _ZN3app6status15ContestWazaListD0Ev set=fpreg
 //! DllStatus:0x0000E90C _ZThn16_N3app6status15ContestWazaListD1Ev
 //! DllStatus:0x0000E8A4 _ZThn16_N3app6status15ContestWazaListD0Ev
 ContestWazaList::~ContestWazaList() {

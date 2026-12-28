@@ -129,7 +129,7 @@ Of about 100 tried, 31 matched. What made them match:
 - A destructor that is also written for a second base (`src/DllPokeList/unsorted/SubDrawer_00010384.cpp`): one empty or
   short `~X()`; each base gets its real number of virtual methods (the offset between the vtables). A `delete` of a
   field in a small inline method (`Clear()`) loads the vtable first, as the game does; written in the destructor it
-  does not. Still open: most deleting versions, and the DllField `PssSubProc...` classes (`0x000B5B9C`), where the game
+  does not. Still open: the DllField `PssSubProc...` classes (`0x000B5B9C`), where the game
   keeps `this` in `r0` ([foundation.md](../../scripts/foundation.md), about 30 more forms tried).
 - `0x0011E1DC` (264 B) is open: it looks up two entries by number and sets each to a value, or to 0. A `Set(id, value)`
   that finds the entry through `+4`, `+4`, `+0xC` has the calls right, but the game copies the table and the number
@@ -165,6 +165,18 @@ Five entries held two functions; the second starts are entries of their own now 
 matches. The second finds the lowest start and highest end of a file's blocks, kind 0 apart from kinds 2 and 3. A draft
 has its size and order, with other saved registers and one branch turned round (38 of 66 words). It needs the size and
 the start in locals, the minimum by "set, then put back if the old one is lower", and kinds 2 and 3 written out twice.
+
+## Deleting destructors and `new`
+- A deleting destructor (`D0`) has the same source as the plain one (`D2`), but is checked with `set=fpreg`: that set
+  loads the table's address first and keeps `this` in r0. 46 of them matched with their `D2` source unchanged.
+- An object made by a constructor that has no name yet: declare a type named after the constructor's address,
+  `t_<Module>_<8 hex digits>`, with that constructor and `static void* operator new(u32, void* heap)`; then write
+  `new (heap) t_...(...)`. `tools/match.py` finds the address in the name. It does the same for a table or a
+  destructor of such a type.
+- Not a way: a helper whose `switch` returns the same value in every case, to get a load that nothing uses. It is the
+  "same code in both arms" that `AGENTS.md` forbids, and `tools/honest.py` looks for it only in `if`/`else`. Four
+  setups of a battle are open for that reason: `DllBattle:0x00015A7C`, `0x00016284`, `0x0001684C`, `0x00017288`. All
+  else in them is settled; the load of the first byte of the battle's settings has no explanation yet.
 
 ## Open
 - 63 functions with a call to a function that was left out: 27 in DllBattle, 19 in the executable, 7 in DllField.

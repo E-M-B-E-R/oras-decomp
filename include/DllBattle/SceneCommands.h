@@ -25,7 +25,7 @@ struct Unk_Actor {
     virtual const Vec3* v08();
     virtual void v0C(const Vec3* at);
     virtual void v10();
-    virtual void v14();
+    virtual const Vec3* v14();
     virtual void v18(const Vec3* at);
     virtual void v1C();
     virtual const Vec3* v20();
@@ -44,9 +44,9 @@ struct Unk_Actor {
     virtual void v54();
     virtual void v58(const Vec3* at);
     virtual void v5C(f32 angle);
-    virtual void v60();
-    virtual void v64();
-    virtual void v68();
+    virtual void v60(f32 angle);
+    virtual const Vec3* v64();
+    virtual void v68(const Vec3* turn);
     virtual void v6C();
     virtual void v70();
     virtual void v74();
@@ -268,7 +268,7 @@ struct Unk_View {
     virtual void v12C();
     virtual void v130();
     virtual void v134();
-    virtual void v138();
+    virtual void v138(u8 place, Vec3* at, s32* angle);  // where a place is and how it is turned
     virtual void v13C();
     virtual void v140(Vec3* at, Vec3* look, f32* angle);  // the camera
     virtual void v144();

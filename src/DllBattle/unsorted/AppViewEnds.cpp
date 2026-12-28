@@ -372,6 +372,7 @@ public:
 };
 
 //! DllBattle:0x00093550 _ZN3btl3app10PokeStatusD2Ev
+//! DllBattle:0x0009346C _ZN3btl3app10PokeStatusD0Ev set=fpreg
 PokeStatus::~PokeStatus() {
     DeletePlain(unk_EC);
     delete unk_E8;
@@ -387,6 +388,7 @@ PokeStatus::~PokeStatus() {
 }
 
 //! DllBattle:0x00093EC0 _ZN3btl3app10PosSelect2D2Ev
+//! DllBattle:0x00093DE8 _ZN3btl3app10PosSelect2D0Ev set=fpreg
 PosSelect2::~PosSelect2() {
     DeletePlain(unk_F4);
     delete unk_F0;
@@ -401,6 +403,7 @@ PosSelect2::~PosSelect2() {
 }
 
 //! DllBattle:0x000948E8 _ZN3btl3app10PosSelect3D2Ev
+//! DllBattle:0x00094810 _ZN3btl3app10PosSelect3D0Ev set=fpreg
 PosSelect3::~PosSelect3() {
     DeletePlain(unk_F8);
     delete unk_F4;
@@ -415,6 +418,7 @@ PosSelect3::~PosSelect3() {
 }
 
 //! DllBattle:0x00096788 _ZN3btl3app12ItemCategoryD2Ev
+//! DllBattle:0x000966CC _ZN3btl3app12ItemCategoryD0Ev set=fpreg
 ItemCategory::~ItemCategory() {
     DeletePlain(unk_E4);
     delete unk_E0;
@@ -428,6 +432,7 @@ ItemCategory::~ItemCategory() {
 }
 
 //! DllBattle:0x00097B40 _ZN3btl3app13RepairCommandD2Ev
+//! DllBattle:0x00097A68 _ZN3btl3app13RepairCommandD0Ev set=fpreg
 RepairCommand::~RepairCommand() {
     DeletePlain(unk_EC);
     delete unk_E8;
@@ -442,6 +447,7 @@ RepairCommand::~RepairCommand() {
 }
 
 //! DllBattle:0x000983B4 _ZN3btl3app14WazaWasureInfoD2Ev
+//! DllBattle:0x000982D0 _ZN3btl3app14WazaWasureInfoD0Ev set=fpreg
 WazaWasureInfo::~WazaWasureInfo() {
     DeletePlain(unk_EC);
     delete unk_E8;
@@ -476,6 +482,7 @@ WazaWasureList::~WazaWasureList() {
 }
 
 //! DllBattle:0x0009FD80 _ZN3btl3app21WazaWasureContestInfoD2Ev
+//! DllBattle:0x0009FC9C _ZN3btl3app21WazaWasureContestInfoD0Ev set=fpreg
 WazaWasureContestInfo::~WazaWasureContestInfo() {
     DeletePlain(unk_EC);
     delete unk_E8;
@@ -491,6 +498,7 @@ WazaWasureContestInfo::~WazaWasureContestInfo() {
 }
 
 //! DllBattle:0x000A06EC _ZN3btl3app5YesNoD2Ev
+//! DllBattle:0x000A0648 _ZN3btl3app5YesNoD0Ev set=fpreg
 YesNo::~YesNo() {
     DeletePlain(unk_E4);
     delete unk_E0;
@@ -502,6 +510,7 @@ YesNo::~YesNo() {
 }
 
 //! DllBattle:0x000A15D4 _ZN3btl3app8ItemInfoD2Ev
+//! DllBattle:0x000A14F8 _ZN3btl3app8ItemInfoD0Ev
 ItemInfo::~ItemInfo() {
     DeleteOwned(unk_F8);
     DeletePlain(unk_F4);
@@ -516,6 +525,7 @@ ItemInfo::~ItemInfo() {
 }
 
 //! DllBattle:0x000A20B4 _ZN3btl3app8ItemListD2Ev
+//! DllBattle:0x000A2010 _ZN3btl3app8ItemListD0Ev set=fpreg
 ItemList::~ItemList() {
     DeletePlain(unk_F4);
     delete unk_F0;
@@ -527,6 +537,7 @@ ItemList::~ItemList() {
 }
 
 //! DllBattle:0x000A299C _ZN3btl3app8PPSelectD2Ev
+//! DllBattle:0x000A28B8 _ZN3btl3app8PPSelectD0Ev set=fpreg
 PPSelect::~PPSelect() {
     DeletePlain(unk_E8);
     delete unk_E4;
@@ -557,6 +568,7 @@ PokeList::~PokeList() {
 }
 
 //! DllBattle:0x000A4618 _ZN3btl3app8WazaInfoD2Ev
+//! DllBattle:0x000A452C _ZN3btl3app8WazaInfoD0Ev set=fpreg
 WazaInfo::~WazaInfo() {
     DeleteOwned(unk_E8);
     DeletePlain(unk_EC);
@@ -572,6 +584,7 @@ WazaInfo::~WazaInfo() {
 }
 
 //! DllBattle:0x000A50D8 _ZN3btl3app8WazaListD2Ev
+//! DllBattle:0x000A4FF4 _ZN3btl3app8WazaListD0Ev set=fpreg
 WazaList::~WazaList() {
     DeletePlain(unk_EC);
     delete unk_E8;
@@ -622,6 +635,123 @@ TargetSelect3vs3::~TargetSelect3vs3() {
     f_DllBattle_000016C8(from, file);
     f_DllBattle_00057BE4(this);
     f_DllBattle_00000218(f_DllBattle_00000190());
+    operator delete(buffer);
+}
+
+// what the touch screen and the buttons call back
+class Unk_TouchListener {
+public:
+    virtual void w0();
+    virtual void w1();
+    u32 unk_4;
+};
+
+class Unk_ButtonListener {
+public:
+    virtual void x0();
+};
+
+class WazaPage : public AppBase {
+public:
+    u8 unk_D4[0x14];
+};
+
+class RotationWazaSelect : public WazaPage, public Unk_TouchListener, public Unk_ButtonListener {
+public:
+    virtual ~RotationWazaSelect();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+
+    u32 page;
+    u32 file;
+    Unk_Owned* touch;
+    void* buttons;
+    u8 unk_104[4];
+    void* buffer;
+};
+
+//! DllBattle:0x00053D38 _ZN3btl3app18RotationWazaSelectD2Ev set=fpreg
+RotationWazaSelect::~RotationWazaSelect() {
+    DeleteOwned(touch);
+    delete words;
+    void* from = files;
+    f_DllBattle_000016C0(from, page);
+    f_DllBattle_000016C8(from, file);
+    f_DllBattle_000016C8(files, first);
+    CloseThird();
+    f_DllBattle_00000218(f_DllBattle_00000190());
+    DeletePlain(buttons);
+    operator delete(buffer);
+}
+
+class TripleWazaSelect : public WazaPage, public Unk_TouchListener, public Unk_ButtonListener {
+public:
+    virtual ~TripleWazaSelect();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+
+    u32 page;
+    u32 file;
+    Unk_Owned* touch;
+    void* buttons;
+    u8 unk_104[4];
+    void* buffer;
+};
+
+//! DllBattle:0x000548C4 _ZN3btl3app16TripleWazaSelectD2Ev set=fpreg
+TripleWazaSelect::~TripleWazaSelect() {
+    DeleteOwned(touch);
+    delete words;
+    void* from = files;
+    f_DllBattle_000016C0(from, page);
+    f_DllBattle_000016C8(from, file);
+    f_DllBattle_000016C8(files, first);
+    CloseThird();
+    f_DllBattle_00000218(f_DllBattle_00000190());
+    DeletePlain(buttons);
+    operator delete(buffer);
+}
+
+class SingleWazaSelect : public WazaPage, public Unk_TouchListener, public Unk_ButtonListener {
+public:
+    virtual ~SingleWazaSelect();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+
+    u32 page;
+    u32 file;
+    Unk_Owned* touch;
+    void* buttons;
+    u8 unk_104[4];
+    void* buffer;
+};
+
+//! DllBattle:0x00056068 _ZN3btl3app16SingleWazaSelectD2Ev set=fpreg
+SingleWazaSelect::~SingleWazaSelect() {
+    DeleteOwned(touch);
+    delete words;
+    void* from = files;
+    f_DllBattle_000016C0(from, page);
+    f_DllBattle_000016C8(from, file);
+    f_DllBattle_000016C8(files, first);
+    CloseThird();
+    f_DllBattle_00000218(f_DllBattle_00000190());
+    DeletePlain(buttons);
     operator delete(buffer);
 }
 

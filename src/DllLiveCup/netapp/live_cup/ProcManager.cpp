@@ -14,6 +14,7 @@ public:
     virtual ~ProcManager();
 };
 //! DllLiveCup:0x00001B08 _ZN6netapp8live_cup11ProcManagerD1Ev
+//! DllLiveCup:0x00001AC4 _ZN6netapp8live_cup11ProcManagerD0Ev set=fpreg
 ProcManager::~ProcManager() {
     if (m_18) { delete m_18; m_18 = 0; }
 }

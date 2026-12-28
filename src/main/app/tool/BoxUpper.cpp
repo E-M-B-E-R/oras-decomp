@@ -14,6 +14,7 @@ public:
     virtual ~BoxUpper();
 };
 //! 0x0035797C _ZN3app4tool8BoxUpperD1Ev
+//! 0x00357940 _ZN3app4tool8BoxUpperD0Ev set=fpreg
 BoxUpper::~BoxUpper() {
     delete m_8;
 }

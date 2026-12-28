@@ -284,7 +284,7 @@ u32 f_DllBattle_000D375C(void* record, u32 move, u32 turn);
 u32 f_DllBattle_000D37BC(void* record, u32 turn);
 void f_DllBattle_0001DCFC(Unk_Flow* flow, u32 first, u32 second, u32 move, u32, u32);
 void f_DllBattle_00022534(Unk_Flow* flow, u32 pokemon);
-void f_DllBattle_0004ECC0(Unk_Flow* flow, u32 pokemon, u32 form, u32 message, u32);
+void f_DllBattle_0004ECC0(Unk_Flow* flow, u8 pokemon, u32 form, u32 item, u32 all);
 u32 f_DllBattle_0004F4E8(Unk_Flow* flow, u8 pokemon);
 s32 f_DllBattle_0004F918(Unk_Flow* flow, u32 pokemon);
 void f_DllBattle_0004FE34(Unk_Flow* flow, u32 value);
