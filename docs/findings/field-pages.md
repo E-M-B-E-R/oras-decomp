@@ -18,3 +18,11 @@ Sources: `src/DllField/unsorted/Field*Page*.cpp`, `FieldAsk*.cpp`, `FieldStepPla
   call inside `a ? (s16)f() : 0`, the import itself returns a full word (`0x0007F694`).
 - **A field read after the call before it** (`0x00047E94`, `0x0004804C`): write the call in the function and only the
   stores after it as a static step; a step that also holds the call reads its argument first.
+- **Vector sums of the walking steps** (`FieldWalkSteps*.cpp`, 15 functions of five shapes). The loads and stores come
+  out as "one component alone, the other two as a pair" only when the sum is made by a constructor from three values
+  (`Unk_C3 sum(a.x + b.x, ...)`); a step that writes through a pointer gives other pairs.
+- **Which stack slot a vector gets depends on how it is passed**, not only on the order of declaration: a vector whose
+  address goes through a small inline step (`AddressOf(const Vec3&)`) changes place with one passed as `&v`. A sum kept
+  as `const X&` is also placed differently. When only the slots differ, try these ways to pass it, each with both flag sets.
+- **A local whose address is passed inside its own braces** can share the stack words of a later call's arguments
+  (`0x0008A268`, in `FieldSideAsks.cpp`).
